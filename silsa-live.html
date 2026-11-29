@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>실사 같이 입력 (시험)</title>
+<style>
+:root{--g:#2e7d32;--sub:#666}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f4f6f3;color:#222}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #ddd;padding:10px 12px;z-index:5}
+h1{font-size:16px;margin:0 0 6px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:#bbb;display:inline-block}
+.dot.on{background:var(--g)}.dot.off{background:#c62828}
+input,button{font-size:16px;padding:8px;border:1px solid #bbb;border-radius:8px}
+button{background:var(--g);color:#fff;border:0}
+.tabs{display:flex;gap:6px;margin-top:8px}
+.tabs button{flex:1;background:#e8f0e4;color:#222}
+.tabs button.sel{background:var(--g);color:#fff}
+.card{background:#fff;margin:8px 10px;border-radius:10px;padding:10px 12px;border:1px solid #e0e0e0}
+.card.done{border-color:var(--g);background:#f1f8e9}
+.nm{font-weight:bold;font-size:15px}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.row label{font-size:12px;color:var(--sub);flex:1}
+.row input{width:100%;text-align:right;background:#fffde7}
+.tot{font-size:18px;font-weight:bold;min-width:84px;text-align:right}
+.meta{font-size:11px;color:var(--sub);margin-top:4px}
+.flash{animation:fl 1.2s}
+@keyframes fl{from{background:#ffe082}to{background:inherit}}
+#need{padding:20px;font-size:15px;line-height:1.6}
+</style></head><body>
+<header>
+<h1>실사 같이 입력 <small style="color:#c62828">(시험)</small></h1>
+<div class="bar"><span class="dot" id="dot"></span><span id="st">연결 전</span>
+ · 이름 <input id="who" style="width:90px" placeholder="이름">
+ · <input id="day" type="date">
+ <span id="sum" style="margin-left:auto"></span></div>
+<div class="tabs" id="tabs"></div>
+</header>
+<div id="need" hidden>이 화면은 <b>비밀 링크</b>로 열어야 합니다.<br>받은 링크(끝에 #k=… 가 붙은 주소)로 다시 열어 주세요.</div>
+<div id="list"></div>
+<script>
+const DB="https://daesun-picking-default-rtdb.asia-southeast1.firebasedatabase.app";
+const ITEMS=[{"id": 0, "v": "동원", "n": "테이크얼라이브-쿨망고(제로)500ml", "plt": 64}, {"id": 1, "v": "동원", "n": "테이크얼라이브-쿨스위티자몽(제로)500ml", "plt": 64}, {"id": 2, "v": "동원", "n": "덴마크드링킹-레몬500ml", "plt": 64}, {"id": 3, "v": "동원", "n": "덴마크드링킹-자몽청포도500ml", "plt": 64}, {"id": 4, "v": "동원", "n": "요아정-리치500ml", "plt": 78}, {"id": 5, "v": "동원", "n": "요아정-피치500ml", "plt": 78}, {"id": 6, "v": "동원", "n": "카멜마일드라떼(450ml*24)", "plt": 80}, {"id": 7, "v": "원웨이브", "n": "1400라떼500ml", "plt": 64}, {"id": 8, "v": "원웨이브", "n": "1400블랙커피500ml", "plt": 64}, {"id": 9, "v": "원웨이브", "n": "1400바닐라라떼500ml", "plt": 64}, {"id": 10, "v": "원웨이브", "n": "1400커피디카페인블랙500ml", "plt": 64}, {"id": 11, "v": "원웨이브", "n": "1400헤이즐넛블랙커피500ml", "plt": 64}, {"id": 12, "v": "원웨이브", "n": "1200납작복숭아아이스티500ml", "plt": 54}, {"id": 13, "v": "원웨이브", "n": "1200레몬아이스티500ml", "plt": 54}, {"id": 14, "v": "원웨이브", "n": "1200샤인머스캣 아이스티500ml", "plt": 54}, {"id": 15, "v": "원웨이브", "n": "알파CD레몬 500ML", "plt": 48}, {"id": 16, "v": "원웨이브", "n": "매일한끼스윗콘(3*10)", "plt": 84}, {"id": 17, "v": "원웨이브", "n": "유미의세포들 세포깡70g", "plt": 42}, {"id": 18, "v": "위닝", "n": "공차-피치우롱티500ml", "plt": 63}, {"id": 19, "v": "위닝", "n": "공차-레몬자스민티500ml", "plt": 63}, {"id": 20, "v": "위닝", "n": "페를레디솔레-레몬스파클링500ml", "plt": 48}, {"id": 21, "v": "위닝", "n": "페를레디솔레-블루베리스파클링500ml", "plt": 48}, {"id": 22, "v": "위닝", "n": "페를레디솔레 레몬캔디150G", "plt": 117}, {"id": 23, "v": "위닝", "n": "프라임-블루라즈베리500ml", "plt": 56}, {"id": 24, "v": "위닝", "n": "프라임-스트로베리워터멜론500ml", "plt": 56}, {"id": 25, "v": "위닝", "n": "프라임-키위베리향(MLB한정판)500ml", "plt": 56}, {"id": 26, "v": "위닝", "n": "프라임 하이드레이션 아이스팝(12입)", "plt": 60}, {"id": 61, "v": "위닝", "n": "옥수수밀크", "plt": 231}, {"id": 62, "v": "위닝", "n": "남쏨타이오렌지", "plt": 240}, {"id": 63, "v": "위닝", "n": "땡모반수박주스", "plt": 250}];
+const TABS=[["동원",["동원"]],["위닝",["위닝"]],["원웨이브",["원웨이브"]]];
+let K=(location.hash.match(/k=([A-Za-z0-9]{32})/)||[])[1];
+try{ if(K) localStorage.setItem("lk",K); else K=localStorage.getItem("lk"); }catch(e){}
+if(K && location.hash) history.replaceState(null,"",location.pathname);
+const $=id=>document.getElementById(id);
+let data={}, es=null, tab=0, timers={};
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+$("day").value=today();
+try{ $("who").value=localStorage.getItem("who")||""; }catch(e){}
+$("who").onchange=()=>{try{localStorage.setItem("who",$("who").value.trim())}catch(e){}};
+$("day").onchange=connect;
+const base=()=>DB+"/r/"+K+"/silsa/"+$("day").value;
+function setSt(c,t){$("dot").className="dot "+c;$("st").textContent=t}
+function connect(){
+  if(es) es.close(); data={}; render();
+  setSt("","연결 중…");
+  es=new EventSource(base()+".json");
+  es.addEventListener("put",e=>apply(JSON.parse(e.data)));
+  es.addEventListener("patch",e=>apply(JSON.parse(e.data),true));
+  es.onopen=()=>setSt("on","연결됨");
+  es.onerror=()=>setSt("off","끊김 · 다시 연결 중");
+  es.addEventListener("cancel",()=>setSt("off","권한 없음 (링크 확인)"));
+}
+function apply(m,patch){
+  const p=m.path.split("/").filter(Boolean);
+  if(!p.length){ if(patch) Object.assign(data,m.data||{}); else data=m.data||{}; render(); return; }
+  const id=p[0];
+  if(p.length===1){ if(m.data===null) delete data[id]; else data[id]=patch?Object.assign(data[id]||{},m.data):m.data; }
+  else { data[id]=data[id]||{}; if(m.data===null) delete data[id][p[1]]; else data[id][p[1]]=m.data; }
+  update(id,true);
+}
+const num=v=>{const n=parseInt(v,10);return isNaN(n)||n<0?null:n};
+function total(it,d){ if(!d||(d.p==null&&d.b==null)) return null; return (d.p||0)*it.plt+(d.b||0); }
+function render(){
+  $("tabs").innerHTML=TABS.map((t,i)=>{const its=ITEMS.filter(x=>t[1].includes(x.v));const n=its.filter(x=>total(x,data[x.id])!=null).length;
+    return `<button class="${i===tab?"sel":""}" onclick="tab=${i};render()">${t[0]} ${n}/${its.length}</button>`}).join("");
+  $("list").innerHTML=ITEMS.filter(x=>TABS[tab][1].includes(x.v)).map(it=>`
+   <div class="card" id="c${it.id}"><div class="nm">${it.n} <small style="font-weight:normal;color:#666">· 팔레트당 ${it.plt}</small></div>
+   <div class="row"><label>팔레트<input inputmode="numeric" id="p${it.id}" oninput="edit(${it.id})"></label>
+   <label>낱박스<input inputmode="numeric" id="b${it.id}" oninput="edit(${it.id})"></label>
+   <div class="tot" id="t${it.id}"></div></div><div class="meta" id="m${it.id}"></div></div>`).join("");
+  ITEMS.forEach(it=>update(it.id));
+}
+function update(id,flash){
+  const it=ITEMS.find(x=>x.id==id); if(!it) return; const d=data[id]||{}, c=$("c"+id);
+  if(c){ const P=$("p"+id),B=$("b"+id);
+    if(document.activeElement!==P) P.value=d.p==null?"":d.p;
+    if(document.activeElement!==B) B.value=d.b==null?"":d.b;
+    const t=total(it,d); $("t"+id).textContent=t==null?"":t.toLocaleString()+" 박스";
+    $("m"+id).textContent=d.by?`${d.by} · ${new Date(d.t).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}`:"";
+    c.classList.toggle("done",t!=null);
+    if(flash && document.activeElement!==P && document.activeElement!==B){c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")}
+  }
+  let s=0,n=0; ITEMS.forEach(x=>{const t=total(x,data[x.id]); if(t!=null){s+=t;n++}});
+  $("sum").textContent=`${n}/${ITEMS.length}품목 · ${s.toLocaleString()}박스`;
+}
+function edit(id){
+  clearTimeout(timers[id]);
+  timers[id]=setTimeout(()=>{
+    const p=num($("p"+id).value), b=num($("b"+id).value);
+    const body=(p==null&&b==null)?null:{p:p,b:b,by:($("who").value.trim()||"이름없음").slice(0,10),t:Date.now()};
+    fetch(base()+"/"+id+".json",{method:"PUT",body:JSON.stringify(body)}).then(r=>{if(!r.ok) setSt("off","저장 실패 "+r.status)}).catch(()=>setSt("off","저장 실패 · 인터넷 확인"));
+  },500);
+}
+if(!K){ $("need").hidden=false; setSt("off","링크 필요"); } else connect();
+</script></body></html>
