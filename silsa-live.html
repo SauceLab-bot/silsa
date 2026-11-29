@@ -94,6 +94,7 @@ function update(id,flash){
     c.classList.toggle("done",t!=null);
     if(flash && document.activeElement!==P && document.activeElement!==B){c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")}
   }
+  TABS.forEach((t,i)=>{const b=$("tabs").children[i]; if(b){const its=ITEMS.filter(x=>t[1].includes(x.v)); b.textContent=t[0]+" "+its.filter(x=>total(x,data[x.id])!=null).length+"/"+its.length}});
   let s=0,n=0; ITEMS.forEach(x=>{const t=total(x,data[x.id]); if(t!=null){s+=t;n++}});
   $("sum").textContent=`${n}/${ITEMS.length}품목 · ${s.toLocaleString()}박스`;
 }
