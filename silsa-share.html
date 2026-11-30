@@ -123,7 +123,7 @@ footer button{flex:1; padding:13px 0; border:none; border-radius:10px; font-size
 ※ 빨간 <b>창고 미확인</b> 태그 = ERP 목록엔 있으나 창고에서 실물을 본 적 없는 품목(각 거래처 맨 아래로 모아둠). 보이면 세고, 없으면 건너뛰세요.<br>
 ※ 회색 칸 = 적재 조사: <b>1단 박스수 × 적재 단수</b>를 넣으면 PLT적재수가 자동 산출되어 계산에 반영됩니다. 기존 적재수와 다르면 조사값이 우선.<br>
 ※ 조사가 끝나면 <b>엑셀 저장</b> — 전체 품목이 업체별로 정리된 .xlsx 파일이 만들어집니다.<br>
-※ <b>같이 쓰기 판</b>: 입력값은 공유 저장소에 저장되어 같은 링크를 연 다른 휴대폰에 바로 보이고, 새로고침해도 남습니다. 품목마다 마지막으로 넣은 사람과 시각이 파란 표시로 붙습니다. 날짜는 위쪽 날짜 칸 기준(새벽 6시 전은 전날로 봄)이며, 인터넷이 끊기면 휴대폰에 두었다가 다시 연결될 때 올립니다. 끝나면 엑셀 저장 또는 결과 복사를 하세요.
+※ <b>같이 쓰기 판</b>: 입력값은 공유 저장소에 저장되어 같은 링크를 연 다른 휴대폰에 바로 보이고, 새로고침해도 남습니다. 품목마다 마지막으로 넣은 사람과 시각이 파란 표시로 붙습니다. 날짜는 위쪽 날짜 칸 기준(새벽 6시 전은 전날로 봄)이며, 인터넷이 끊기면 휴대폰에 두었다가 다시 연결될 때 올립니다. 끝나면 <b>✅ 실사 완료</b>를 누르세요 — 그 순간의 숫자가 완료본으로 저장됩니다. 다시 세어 고쳤으면 한 번 더 누르면 나중 것이 최종입니다. 엑셀 저장·결과 복사는 필요할 때 쓰세요.
 </div>
 <footer>
   <button id="copyBtn">📋 결과 복사</button>
@@ -581,7 +581,7 @@ let es=null, applying=false, pend={}, timers={}, meta={}, online=false;
 const pkey=()=>'pend_'+dayEl.value;
 function loadPend(){ try{ pend=JSON.parse(localStorage.getItem(pkey())||'{}'); }catch(e){ pend={}; } }
 function savePend(){ try{ localStorage.setItem(pkey(),JSON.stringify(pend)); }catch(e){} }
-function status(){ const n=Object.keys(pend).length; setSt(online?'#2e7d32':'#c62828',(online?'같이 쓰기 연결됨':'연결 끊김 · 다시 연결 중')+(n?' · 올릴 것 '+n+'건':'')); }
+function status(){ const n=Object.keys(pend).length; setSt(online?'#2e7d32':'#c62828',(online?'같이 쓰기 연결됨':'연결 끊김 · 다시 연결 중')+(n?' · 올릴 것 '+n+'건':'')+doneText()); }
 function enc(id){
   const s=state[id], o={bpl:s.bpl==null?'':s.bpl, layers:s.layers==null?'':s.layers};
   KEYS.forEach(k=>{ if(s[k]!=null && s[k]!=='' && !isNaN(s[k])) o[k]=s[k]; });
@@ -656,7 +656,36 @@ function connect(){
   es.addEventListener('cancel',()=>{ online=false; setSt('#c62828','권한 없음 · 링크를 확인하세요'); });
   es.onopen=()=>{ online=true; status(); flush(); };
   es.onerror=()=>{ online=false; status(); };
+  watchDone();
 }
+let done=null, es2=null;
+const doneBase=()=>DB+'/r/'+K+'/silsa2done/'+dayEl.value;
+const hhmm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+function lastEdit(){ let m=0; for(const k in meta){ if(meta[k]&&meta[k].t>m) m=meta[k].t; } return m; }
+function doneText(){ if(!done||!done.t) return ''; return lastEdit()>done.t ? ' · ⚠ 완료('+hhmm(done.t)+') 뒤 수정됨 — 실사 완료를 다시 누르세요' : ' · ✅ 완료 '+hhmm(done.t)+' '+(done.by||''); }
+function watchDone(){
+  if(es2) es2.close(); done=null;
+  es2=new EventSource(doneBase()+'/info.json');
+  es2.addEventListener('put',e=>{ const m=JSON.parse(e.data); if(m.path==='/'){ done=m.data; } else { done=done||{}; done[m.path.slice(1)]=m.data; } status(); });
+}
+const doneBtn=document.createElement('button'); doneBtn.id='doneBtn'; doneBtn.type='button'; doneBtn.textContent='✅ 실사 완료';
+doneBtn.style.cssText='background:#2e7d32;color:#fff';
+document.querySelector('footer').appendChild(doneBtn);
+doneBtn.onclick=async()=>{
+  await new Promise(r=>setTimeout(r,800)); await flush();
+  if(Object.keys(pend).length||!online){ toast('아직 올리지 못한 입력이 있습니다. 인터넷을 확인하고 다시 눌러 주세요'); return; }
+  const ids=ITEMS.filter(it=>calc(it.id)); const n=ids.length, miss=ITEMS.length-n;
+  if(!n){ toast('입력된 품목이 없습니다'); return; }
+  let total=0; const items={};
+  ids.forEach(it=>{ const c=calc(it.id), e=enc(it.id), m=meta[it.id]; total+=c.total; items['i'+it.id]={s:e.s,total:c.total,name:it.name,by:(m&&m.by)||e.by,t:(m&&m.t)||e.t}; });
+  if(!confirm('실사 완료로 저장할까요?\n\n입력 '+n+'품목 · 합계 '+fmt(total)+'박스'+(miss?'\n입력 안 한 품목 '+miss+'개':'')+(done&&done.t?'\n(앞서 '+hhmm(done.t)+'에 완료한 것을 새로 바꿉니다)':''))) return;
+  const info={by:(who.value.trim()||'이름없음').slice(0,10),t:Date.now(),n:n,total:total,miss:miss};
+  try{
+    const r=await fetch(doneBase()+'.json',{method:'PUT',body:JSON.stringify({info:info,items:items})});
+    if(!r.ok) throw new Error(r.status);
+    done=info; status(); toast('실사 완료 저장됨 · '+n+'품목 · '+fmt(total)+'박스');
+  }catch(e){ toast('완료 저장 실패 · 인터넷을 확인하세요'); }
+};
 dayEl.addEventListener('change',()=>{ if(dayEl.value) connect(); });
 window.addEventListener('online',()=>flush());
 setInterval(()=>{ if(Object.keys(pend).length) flush(); },15000);
