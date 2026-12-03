@@ -100,6 +100,14 @@ footer button{flex:1; padding:13px 0; border:none; border-radius:10px; font-size
 .fefo b{color:var(--txt)}
 .fefo.warn{background:var(--warn-soft); color:#92400e}
 .fefo.warn b{color:#b45309}
+/* 아이폰 화면 겹침 고침 (2026-12-04): 머리말은 흘려보내고 탭만 고정 · 키보드가 뜨면 아래 버튼 숨김 */
+header{position:static}
+#tabs{position:sticky; top:0; z-index:10; background:#fff; margin:0; padding:8px 14px; border-bottom:1px solid var(--line)}
+.card{scroll-margin-top:76px; scroll-margin-bottom:80px}
+.field input,.tally-row input{scroll-margin-top:90px; scroll-margin-bottom:90px}
+footer{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+body.kb footer{display:none}
+.search input{font-size:16px !important}
 </style>
 </head>
 <body>
@@ -566,6 +574,22 @@ async function saveWorkbook(wb, fname){
   catch(e){ toast('저장 실패'); }
 }
 </script>
+<script>
+/* 아이폰 화면 겹침 고침 (2026-12-04) */
+(function(){
+  var h=document.querySelector('header'), t=document.getElementById('tabs');
+  if(h && t) h.after(t);
+  document.addEventListener('focusin',function(e){
+    if(e.target.matches && e.target.matches('input')){
+      document.body.classList.add('kb');
+      setTimeout(function(){ e.target.scrollIntoView({block:'center',behavior:'smooth'}); },350);
+    }
+  });
+  document.addEventListener('focusout',function(){
+    setTimeout(function(){ var a=document.activeElement; if(!a || !a.matches || !a.matches('input')) document.body.classList.remove('kb'); },150);
+  });
+})();
+</script>
 </body>
 </html>
-<!-- v2026-12-03a -->
+<!-- v2026-12-04a -->
