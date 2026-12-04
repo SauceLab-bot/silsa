@@ -134,6 +134,19 @@ const me=()=>(who.value.trim()||'이름없음').slice(0,10);
 
 /* ---------- 품목 고르기 ---------- */
 let vendor='', sel=null;
+/* 신상품(2026-12-05): 목록에 없는 품목은 임시 번호로 저장소 newitem에 올려 실사앱에도 카드가 뜨게 한다 */
+const NV='신상품(임시)';
+const clean=s=>String(s||'').replace(/[<>&"'`]/g,'').trim().slice(0,60);
+function tid(n){ let h=5381; const t=n.replace(/\s/g,'').toLowerCase(); for(let i=0;i<t.length;i++) h=((h*33)^t.charCodeAt(i))>>>0; return 900000+(h%90000); }
+function mergeNew(d){
+  d=d||{};
+  for(let i=ITEMS.length-1;i>=0;i--) if(ITEMS[i].tmp) ITEMS.splice(i,1);
+  Object.keys(d).forEach(k=>{ const r=d[k]; if(!/^9\d{5}$/.test(k)||!r||!r.name) return;
+    ITEMS.push({id:Number(k),vendor:NV,name:clean(r.name),plt:null,bpl0:Number(r.bpl)||null,lay0:Number(r.lay)||null,bar:'',tmp:true}); });
+  if(ITEMS.some(i=>i.tmp)&&ORDER.indexOf(NV)<0) ORDER.push(NV);
+  drawChips(); drawList();
+}
+function loadNew(){ if(!K) return; fetch(DB+'/r/'+K+'/newitem.json').then(r=>r.json()).then(mergeNew).catch(()=>{}); }
 function drawChips(){
   $('chips').innerHTML=['',...ORDER].map(v=>'<button type="button" class="chip'+(v===vendor?' on':'')+'" data-v="'+esc(v)+'">'+(v||'전체')+'</button>').join('');
 }
@@ -150,8 +163,9 @@ $('q').addEventListener('input',drawList);
 $('list').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.id==='new'){
-    const n=(prompt('품목 이름을 적어 주세요', $('q').value.trim())||'').trim(); if(!n) return;
-    pick({id:null,vendor:'',name:n.slice(0,60),bpl0:null,lay0:null});
+    const n=clean(prompt('품목 이름을 적어 주세요', $('q').value.trim())); if(!n) return;
+    const id=tid(n);
+    pick(ITEMS.find(it=>it.id===id)||{id:id,vendor:NV,name:n,bpl0:null,lay0:null,tmp:true});
   } else pick(ITEMS.find(it=>it.id===Number(b.dataset.id)));
 });
 function pick(it){
@@ -239,12 +253,13 @@ $('save').addEventListener('click',async()=>{
       $('save').textContent='사진 올리는 중 '+(i+1)+'/'+photos.length;
       await put(pbase()+'/'+rid+'/p'+i+'.json',{d:photos[i].d,t:now});
     }
+    if(sel.tmp) await put(DB+'/r/'+K+'/newitem/'+sel.id+'.json',{name:sel.name,bpl:b||sel.bpl0||'',lay:l||sel.lay0||'',by:me(),t:now});
     const rec={item:sel.id, bar:sel.bar||'', vendor:sel.vendor||'', name:sel.name, plt:p, bpl:b, lay:l, nb:n, total:t, exp:e||'', memo:$('memo').value.trim(), ph:photos.length, by:me(), t:now};
     if(photos.length) rec.th=photos.map(x=>x.th);
     await put(base()+'/'+rid+'.json',rec);
     toast('저장됨 · '+fmt(t)+'박스');
     photos=[]; drawThumbs(); ['plt','nb','exp','memo'].forEach(k=>$(k).value=''); $('expShow').textContent='';
-    $('repick').click(); $('q').value=''; drawList();
+    $('repick').click(); $('q').value=''; drawList(); loadNew();
   }catch(err){
     toast('저장 실패 · 인터넷을 확인하고 다시 눌러 주세요 (적은 내용은 그대로 있습니다)');
   }finally{ saving=false; $('save').disabled=false; $('save').textContent='입고 저장'; }
@@ -302,9 +317,9 @@ function connect(){
 }
 drawChips(); drawList();
 if(!K){ setSt('#c62828','비밀 링크로 열어야 저장됩니다 (실사앱을 한 번 연 폰이면 자동으로 됩니다)'); }
-else { day.addEventListener('change',()=>{ if(day.value) connect(); }); connect(); }
+else { day.addEventListener('change',()=>{ if(day.value) connect(); }); connect(); loadNew(); }
 })();
 </script>
 </body>
 </html>
-<!-- v2026-12-05a -->
+<!-- v2026-12-05b -->

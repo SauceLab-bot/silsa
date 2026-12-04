@@ -700,11 +700,38 @@ doneBtn.onclick=async()=>{
     done=info; status(); toast('실사 완료 저장됨 · '+n+'품목 · '+fmt(total)+'박스');
   }catch(e){ toast('완료 저장 실패 ('+(e&&e.message||'')+') · 인터넷을 확인하고 다시 눌러 주세요'); }
 };
+/* 신상품 임시 카드 (2026-12-05): 입고 앱에서 '목록에 없는 품목'으로 적은 품목을 실사 카드로 띄운다 */
+const NV='신상품(임시)'; let es3=null, tmpSig='';
+function applyNew(d){
+  d=d||{};
+  const ids=Object.keys(d).filter(k=>/^9\d{5}$/.test(k)&&d[k]&&d[k].name).map(Number).sort((a,b)=>a-b);
+  const sig=ids.map(i=>i+':'+d[i].name).join('|'); if(sig===tmpSig) return; tmpSig=sig;
+  for(let i=ITEMS.length-1;i>=0;i--){ if(ITEMS[i].tmp&&ids.indexOf(ITEMS[i].id)<0){ delete state[ITEMS[i].id]; ITEMS.splice(i,1); } }
+  ids.forEach(id=>{ if(state[id]) return; const r=d[id], b=Number(r.bpl)>0?Number(r.bpl):null, l=Number(r.lay)>0?Number(r.lay):null;
+    ITEMS.push({id:id,vendor:NV,name:String(r.name).replace(/[<>&"'`]/g,'').slice(0,60),plt:(b&&l)?b*l:null,staged:false,tally:false,bpl0:b,lay0:l,unconf:false,tmp:true});
+    state[id]={bpl:b,layers:l,plts:null,sPLT:null,nb1:null,lay:null,d6:null,d5:null,d4:null,d3:null,d2:null,d1:null,nb2:null}; });
+  if(ORDER.indexOf(NV)<0) ORDER.push(NV);
+  if(GROUPS[3].vendors.indexOf(NV)<0) GROUPS[3].vendors.push(NV);
+  render(); document.getElementById('totalCnt').textContent=ITEMS.length; connect();
+}
+function watchNew(){
+  if(es3) es3.close(); let nd={};
+  const url=DB+'/r/'+K+'/newitem.json';
+  const on=m=>{ const p=m.path.split('/').filter(Boolean);
+    if(!p.length) nd=m.data||{};
+    else if(p.length===1){ if(m.data==null) delete nd[p[0]]; else nd[p[0]]=m.data; }
+    else { fetch(url).then(r=>r.json()).then(d=>{ nd=d||{}; applyNew(nd); }).catch(()=>{}); return; }
+    applyNew(nd); };
+  es3=new EventSource(url);
+  es3.addEventListener('put',e=>on(JSON.parse(e.data)));
+  es3.addEventListener('patch',e=>{ const m=JSON.parse(e.data); Object.keys(m.data||{}).forEach(k=>on({path:(m.path==='/'?'':m.path)+'/'+k,data:m.data[k]})); });
+}
 dayEl.addEventListener('change',()=>{ if(dayEl.value) connect(); });
 window.addEventListener('online',()=>flush());
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ if(!es || es.readyState===2) connect(); else flush(); } });
 setInterval(()=>{ if(Object.keys(pend).length) flush(); },15000);
 connect();
+watchNew();
 })();
 </script>
 <script>
@@ -771,4 +798,4 @@ connect();
 </script>
 </body>
 </html>
-<!-- v2026-12-05a -->
+<!-- v2026-12-05b -->
