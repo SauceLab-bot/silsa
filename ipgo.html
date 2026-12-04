@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>대선 입고 등록</title>
+<style>
+:root{--line:#e0e0e0;--ink:#212121;--sub:#757575;--main:#1565c0;--ok:#2e7d32;--bad:#c62828}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:#f5f5f5;-webkit-text-size-adjust:100%}
+header{background:var(--main);color:#fff;padding:12px 14px calc(12px);padding-top:calc(12px + env(safe-area-inset-top))}
+header h1{margin:0 0 8px;font-size:18px}
+header .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header input{font-size:16px;padding:6px 8px;border:0;border-radius:6px;min-width:0}
+#who{width:110px}
+#live{font-size:12px;margin-top:8px;display:flex;align-items:center;gap:6px}
+#live .ld{width:9px;height:9px;border-radius:50%;background:#bbb;display:inline-block}
+main{padding:12px 12px calc(40px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px}
+label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+input[type=text],input[type=number],input[type=search],input[type=date]{width:100%;font-size:16px;padding:10px;border:1px solid #bdbdbd;border-radius:8px;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0;-webkit-overflow-scrolling:touch}
+.chip{flex:none;border:1px solid #bdbdbd;background:#fff;border-radius:16px;padding:6px 12px;font-size:13px}
+.chip.on{background:var(--main);color:#fff;border-color:var(--main)}
+#list{max-height:230px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+#list button{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #eee;padding:10px;font-size:15px}
+#list button small{color:var(--sub)}
+#picked{display:none;background:#e3f2fd;border-radius:8px;padding:10px;margin-bottom:10px;font-size:15px;font-weight:600}
+#picked button{float:right;border:0;background:none;color:var(--main);font-size:14px}
+#total{font-size:20px;font-weight:700;text-align:center;padding:10px;background:#fafafa;border-radius:8px;margin-bottom:10px}
+#total small{display:block;font-size:12px;font-weight:400;color:var(--sub)}
+.btn{display:block;width:100%;font-size:17px;font-weight:700;padding:14px;border:0;border-radius:10px;background:var(--ok);color:#fff}
+.btn:disabled{background:#bdbdbd}
+.btn2{display:block;width:100%;font-size:15px;padding:12px;border:1px dashed #9e9e9e;border-radius:10px;background:#fff;color:var(--ink);margin-bottom:8px}
+#thumbs,.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#thumbs div{position:relative}
+#thumbs img,.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+#thumbs b{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;border-radius:50%;width:22px;height:22px;line-height:22px;text-align:center;font-size:13px}
+.hint{font-size:12px;color:var(--sub);margin:-4px 0 10px}
+.rec{border-top:1px solid #eee;padding:10px 0}
+.rec:first-child{border-top:0}
+.rec .n{font-weight:700;font-size:15px}
+.rec .q{font-size:14px;margin:3px 0}
+.rec .m{font-size:12px;color:var(--sub)}
+.rec.x .n,.rec.x .q{text-decoration:line-through;color:#9e9e9e}
+.rec button.s{border:1px solid #bdbdbd;background:#fff;border-radius:6px;padding:5px 10px;font-size:13px;margin-top:6px}
+.nophoto{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid #eee;text-align:left}
+td.r,th.r{text-align:right}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#323232;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;display:none;max-width:90%;z-index:30}
+#view{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;z-index:40;align-items:center;justify-content:center}
+#view img{max-width:100%;max-height:100%}
+</style>
+</head>
+<body>
+<header>
+  <h1>대선 입고 등록 <a href="silsa-share.html" style="float:right;font-size:13px;font-weight:400;color:#fff">실사앱 ›</a></h1>
+  <div class="row">
+    <input type="date" id="day">
+    <input type="text" id="who" placeholder="이름" maxlength="10">
+  </div>
+  <div id="live"><span class="ld"></span><span class="lt">연결 중…</span></div>
+</header>
+<main>
+<section id="form">
+  <h2>입고 한 건 적기</h2>
+  <div id="picked"><button type="button" id="repick">바꾸기</button><span id="pickedName"></span></div>
+  <div id="picker">
+    <input type="search" id="q" placeholder="품목 찾기 (이름 일부)">
+    <div id="chips"></div>
+    <div id="list"></div>
+  </div>
+  <div id="fields" style="display:none">
+    <div class="grid">
+      <div><label>파레트 수</label><input type="number" id="plt" inputmode="numeric" min="0"></div>
+      <div><label>1단 박스 수</label><input type="number" id="bpl" inputmode="numeric" min="0"></div>
+      <div><label>단 수</label><input type="number" id="lay" inputmode="numeric" min="0"></div>
+    </div>
+    <div class="grid2">
+      <div><label>낱박스 (파레트 밖·덜 찬 것)</label><input type="number" id="nb" inputmode="numeric" min="0"></div>
+      <div><label>유통기한 (예: 270807)</label><input type="text" id="exp" inputmode="numeric" maxlength="10"></div>
+    </div>
+    <div class="hint" id="expShow"></div>
+    <div id="total">0 박스<small></small></div>
+    <label>메모 (차량·업체·특이사항)</label>
+    <input type="text" id="memo" maxlength="80" style="margin-bottom:10px">
+    <input type="file" id="file" accept="image/*" capture="environment" style="display:none">
+    <input type="file" id="file2" accept="image/*" multiple style="display:none">
+    <button type="button" class="btn2" id="shoot">📷 사진 찍기</button>
+    <button type="button" class="btn2" id="pickPhoto">🖼 앨범에서 고르기</button>
+    <div class="hint">차에 실린 전체 모습 · 박스 라벨(유통기한) · 거래명세서. 기사님 얼굴은 찍히지 않게 해 주세요.</div>
+    <div id="thumbs"></div>
+    <button type="button" class="btn" id="save">입고 저장</button>
+  </div>
+</section>
+<section>
+  <h2>이 날 입고 합계</h2>
+  <div id="sum"><div class="m" style="color:#757575;font-size:13px">아직 없습니다</div></div>
+</section>
+<section>
+  <h2>적은 순서대로</h2>
+  <div id="recs"><div class="m" style="color:#757575;font-size:13px">아직 없습니다</div></div>
+</section>
+</main>
+<div id="toast"></div>
+<div id="view"><img alt="입고 사진"></div>
+<script>
+const ITEMS = [{"id": 0, "vendor": "동원", "name": "테이크얼라이브-쿨망고(제로)500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8801155740061"}, {"id": 1, "vendor": "동원", "name": "테이크얼라이브-쿨스위티자몽(제로)500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8801155740054"}, {"id": 2, "vendor": "동원", "name": "덴마크드링킹-레몬500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8801155745707"}, {"id": 3, "vendor": "동원", "name": "덴마크드링킹-자몽청포도500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8801155745691"}, {"id": 4, "vendor": "동원", "name": "요아정-리치500ml", "plt": 78, "bpl0": 13, "lay0": 6, "bar": "8801155744700"}, {"id": 5, "vendor": "동원", "name": "요아정-피치500ml", "plt": 78, "bpl0": 13, "lay0": 6, "bar": "8801155744717"}, {"id": 6, "vendor": "동원", "name": "카멜마일드라떼(450ml*24)", "plt": 80, "bpl0": null, "lay0": null, "bar": "04043"}, {"id": 7, "vendor": "원웨이브", "name": "1400라떼500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970032"}, {"id": 8, "vendor": "원웨이브", "name": "1400블랙커피500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970025"}, {"id": 9, "vendor": "원웨이브", "name": "1400바닐라라떼500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970162"}, {"id": 10, "vendor": "원웨이브", "name": "1400커피디카페인블랙500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970063"}, {"id": 11, "vendor": "원웨이브", "name": "1400헤이즐넛블랙커피500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970049"}, {"id": 12, "vendor": "원웨이브", "name": "1200납작복숭아아이스티500ml", "plt": 54, "bpl0": 9, "lay0": 6, "bar": "8800249970131"}, {"id": 13, "vendor": "원웨이브", "name": "1200레몬아이스티500ml", "plt": 54, "bpl0": 9, "lay0": 6, "bar": "8800249970148"}, {"id": 14, "vendor": "원웨이브", "name": "1200샤인머스캣 아이스티500ml", "plt": 54, "bpl0": 9, "lay0": 6, "bar": "8800249970155"}, {"id": 15, "vendor": "원웨이브", "name": "알파CD레몬 500ML", "plt": 48, "bpl0": null, "lay0": null, "bar": "05905"}, {"id": 16, "vendor": "원웨이브", "name": "매일한끼스윗콘(3*10)", "plt": 84, "bpl0": null, "lay0": null, "bar": "06309"}, {"id": 17, "vendor": "원웨이브", "name": "유미의세포들 세포깡70g", "plt": 42, "bpl0": null, "lay0": null, "bar": "06405"}, {"id": 18, "vendor": "위닝", "name": "공차-피치우롱티500ml", "plt": 63, "bpl0": 9, "lay0": 7, "bar": "8800295821005"}, {"id": 19, "vendor": "위닝", "name": "공차-레몬자스민티500ml", "plt": 63, "bpl0": 9, "lay0": 7, "bar": "8800295821012"}, {"id": 20, "vendor": "위닝", "name": "페를레디솔레-레몬스파클링500ml", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "8800295820985"}, {"id": 21, "vendor": "위닝", "name": "페를레디솔레-블루베리스파클링500ml", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "8800295820992"}, {"id": 22, "vendor": "위닝", "name": "페를레디솔레 레몬캔디150G", "plt": 117, "bpl0": 13, "lay0": 9, "bar": "8010746119753"}, {"id": 23, "vendor": "위닝", "name": "프라임-블루라즈베리500ml", "plt": 56, "bpl0": 8, "lay0": 7, "bar": ""}, {"id": 24, "vendor": "위닝", "name": "프라임-스트로베리워터멜론500ml", "plt": 56, "bpl0": 8, "lay0": 7, "bar": "8885021430249"}, {"id": 25, "vendor": "위닝", "name": "프라임-키위베리향(MLB한정판)500ml", "plt": 56, "bpl0": 8, "lay0": 7, "bar": "8885021430973"}, {"id": 26, "vendor": "위닝", "name": "프라임 하이드레이션 아이스팝(12입)", "plt": 60, "bpl0": null, "lay0": null, "bar": ""}, {"id": 61, "vendor": "위닝", "name": "옥수수밀크", "plt": 231, "bpl0": 21, "lay0": 11, "bar": "05803"}, {"id": 62, "vendor": "위닝", "name": "남쏨타이오렌지", "plt": 240, "bpl0": 24, "lay0": 10, "bar": "07015"}, {"id": 63, "vendor": "위닝", "name": "땡모반수박주스", "plt": 250, "bpl0": 25, "lay0": 10, "bar": "07016"}, {"id": 27, "vendor": "에스엠이지", "name": "대만여주차590ml", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "06388"}, {"id": 28, "vendor": "에스엠이지", "name": "브레드노래나오는캔디12G", "plt": 32, "bpl0": null, "lay0": null, "bar": "05778"}, {"id": 29, "vendor": "에스엠이지", "name": "메이플스토리 노래나오는캔디12g", "plt": 32, "bpl0": null, "lay0": null, "bar": "06525"}, {"id": 30, "vendor": "에스엠이지", "name": "씨케이 스트롱브렌드500g", "plt": 160, "bpl0": null, "lay0": null, "bar": "05961"}, {"id": 31, "vendor": "에스엠이지", "name": "어라운지 브라운 너티500g(10입)", "plt": 60, "bpl0": null, "lay0": null, "bar": "05962"}, {"id": 32, "vendor": "에스엠이지", "name": "터키힐메이플크림쿠키200g", "plt": 60, "bpl0": null, "lay0": null, "bar": "06448"}, {"id": 33, "vendor": "에스엠이지", "name": "유니콘 폼 마쉬멜로42g", "plt": 114, "bpl0": null, "lay0": null, "bar": "06586"}, {"id": 34, "vendor": "에스엠이지", "name": "스위티 하트 마쉬멜로45g", "plt": 114, "bpl0": null, "lay0": null, "bar": "06587"}, {"id": 35, "vendor": "에스엠이지", "name": "비이)킨더카드2p", "plt": 384, "bpl0": null, "lay0": null, "bar": "05843"}, {"id": 36, "vendor": "에스엠이지", "name": "리퀴드데스-마운틴스파클링워터355ml", "plt": 100, "bpl0": null, "lay0": null, "bar": ""}, {"id": 37, "vendor": "에스엠이지", "name": "리퀴드데스-세버드라임스파클링워터355ml", "plt": 100, "bpl0": null, "lay0": null, "bar": ""}, {"id": 38, "vendor": "에스엠이지", "name": "리퀴드데스-루트비어향스파클링워터355ml", "plt": 100, "bpl0": null, "lay0": null, "bar": ""}, {"id": 39, "vendor": "에스엠이지", "name": "리퀴드데스-킬러콜라향스파클링워터355ml", "plt": 100, "bpl0": null, "lay0": null, "bar": ""}, {"id": 40, "vendor": "영풍", "name": "요뽀끼 치즈컵떡볶이120g", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "02168"}, {"id": 41, "vendor": "영풍", "name": "요뽀끼 짜장컵떡볶이120g", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "02987"}, {"id": 42, "vendor": "영풍", "name": "요뽀끼 매콤달콤컵떡볶이140g", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "04978"}, {"id": 43, "vendor": "셀피알", "name": "방수밴드", "plt": 40, "bpl0": null, "lay0": null, "bar": "02581"}, {"id": 44, "vendor": "셀피알", "name": "방수우의(블랙)", "plt": 30, "bpl0": null, "lay0": null, "bar": "02826"}, {"id": 45, "vendor": "셀피알", "name": "개뻬로(닭고기&치즈껌)", "plt": 54, "bpl0": null, "lay0": null, "bar": "04965"}, {"id": 47, "vendor": "셀피알", "name": "개뻬로(오리고기&치즈껌)", "plt": null, "bpl0": null, "lay0": null, "bar": "04966"}, {"id": 46, "vendor": "셀피알", "name": "초박형 콘돔", "plt": 32, "bpl0": null, "lay0": null, "bar": "03509"}, {"id": 48, "vendor": "한울", "name": "소담미고구마바23g*10", "plt": 30, "bpl0": null, "lay0": null, "bar": "05934"}, {"id": 49, "vendor": "한울", "name": "소담미단호박바23g*10", "plt": 30, "bpl0": null, "lay0": null, "bar": "05935"}, {"id": 50, "vendor": "한울", "name": "촉촉한꿀고구마말랭이60g", "plt": 56, "bpl0": 8, "lay0": 7, "bar": "05936"}, {"id": 51, "vendor": "한울", "name": "(Yellow)쫀득한고구마스틱60g", "plt": 100, "bpl0": 10, "lay0": 10, "bar": "05901"}, {"id": 52, "vendor": "한울", "name": "이집트골든데이츠", "plt": 40, "bpl0": null, "lay0": null, "bar": "05902"}, {"id": 53, "vendor": "에프투에스", "name": "크리켓라이터미니(10*50)", "plt": 48, "bpl0": null, "lay0": null, "bar": "05814"}, {"id": 54, "vendor": "에프투에스", "name": "크리켓라이터퓨전(10g*50)", "plt": 48, "bpl0": null, "lay0": null, "bar": "05819"}, {"id": 55, "vendor": "칠갑", "name": "매운맛해물수제비", "plt": 42, "bpl0": null, "lay0": null, "bar": "02367"}, {"id": 56, "vendor": "예스미미", "name": "라면조리기 미미네 매콤라볶이290g", "plt": 30, "bpl0": null, "lay0": null, "bar": "06445"}, {"id": 57, "vendor": "성지", "name": "황금가 찹쌀누룽지700g", "plt": 48, "bpl0": null, "lay0": null, "bar": "06627"}, {"id": 58, "vendor": "에스앤제이", "name": "군옥수수", "plt": null, "bpl0": null, "lay0": null, "bar": ""}, {"id": 59, "vendor": "에스앤제이", "name": "노랑옥수수", "plt": null, "bpl0": null, "lay0": null, "bar": ""}, {"id": 60, "vendor": "에스앤제이", "name": "순수고구마(노랑)130g", "plt": null, "bpl0": null, "lay0": null, "bar": ""}, {"id": 64, "vendor": "에스엠이지", "name": "대파크래커", "plt": 40, "bpl0": null, "lay0": null, "bar": "06840"}, {"id": 65, "vendor": "에스엠이지", "name": "네슬레크런치밀크70g", "plt": 30, "bpl0": null, "lay0": null, "bar": "06961"}, {"id": 66, "vendor": "에스엠이지", "name": "닭다리모양초콜릿", "plt": 30, "bpl0": null, "lay0": null, "bar": "06836"}, {"id": 67, "vendor": "에스엠이지", "name": "어라운지 콜롬비아 디카페인", "plt": 32, "bpl0": null, "lay0": null, "bar": "06999"}, {"id": 68, "vendor": "에프투에스", "name": "001소프트", "plt": null, "bpl0": null, "lay0": null, "bar": "8809683300788"}, {"id": 69, "vendor": "에프투에스", "name": "002소프트오리지날", "plt": null, "bpl0": null, "lay0": null, "bar": "8809683300795"}, {"id": 70, "vendor": "칠갑", "name": "메밀면", "plt": 112, "bpl0": null, "lay0": null, "bar": "05391"}];
+const ORDER = ["동원", "원웨이브", "위닝", "에스엠이지", "영풍", "셀피알", "한울", "에프투에스", "칠갑", "예스미미", "성지", "에스앤제이"];
+(function(){
+const DB="https://daesun-picking-default-rtdb.asia-southeast1.firebasedatabase.app";
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('ko-KR');
+const nz=v=>(v===''||v==null||isNaN(v))?0:Number(v);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let K=(location.hash.match(/k=([A-Za-z0-9]{32})/)||[])[1];
+try{ if(K) localStorage.setItem('lk',K); else K=localStorage.getItem('lk'); }catch(e){}
+if(K&&!location.hash){ try{ history.replaceState(null,'',location.pathname+'#k='+K); }catch(e){} }
+const live=$('live');
+function setSt(c,t){ live.querySelector('.ld').style.background=c; live.querySelector('.lt').textContent=t; }
+function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',3500); }
+function today(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+const day=$('day'), who=$('who');
+day.value=today();
+try{ who.value=localStorage.getItem('who')||''; }catch(e){}
+who.addEventListener('change',()=>{try{localStorage.setItem('who',who.value.trim())}catch(e){}});
+const me=()=>(who.value.trim()||'이름없음').slice(0,10);
+
+/* ---------- 품목 고르기 ---------- */
+let vendor='', sel=null;
+function drawChips(){
+  $('chips').innerHTML=['',...ORDER].map(v=>'<button type="button" class="chip'+(v===vendor?' on':'')+'" data-v="'+esc(v)+'">'+(v||'전체')+'</button>').join('');
+}
+function drawList(){
+  const q=$('q').value.trim().replace(/\s/g,'').toLowerCase();
+  const rows=ITEMS.filter(it=>(!vendor||it.vendor===vendor)&&(!q||(it.vendor+it.name).replace(/\s/g,'').toLowerCase().includes(q)))
+    .sort((a,b)=>ORDER.indexOf(a.vendor)-ORDER.indexOf(b.vendor)||a.id-b.id);
+  let h=rows.map(it=>'<button type="button" data-id="'+it.id+'"><small>'+esc(it.vendor)+'</small> '+esc(it.name)+'</button>').join('');
+  h+='<button type="button" data-id="new">➕ 목록에 없는 품목 직접 적기'+(q?' : "'+esc($('q').value.trim())+'"':'')+'</button>';
+  $('list').innerHTML=h;
+}
+$('chips').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; vendor=b.dataset.v; drawChips(); drawList(); });
+$('q').addEventListener('input',drawList);
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.id==='new'){
+    const n=(prompt('품목 이름을 적어 주세요', $('q').value.trim())||'').trim(); if(!n) return;
+    pick({id:null,vendor:'',name:n.slice(0,60),bpl0:null,lay0:null});
+  } else pick(ITEMS.find(it=>it.id===Number(b.dataset.id)));
+});
+function pick(it){
+  sel=it;
+  $('pickedName').textContent=(it.vendor?it.vendor+') ':'')+it.name;
+  $('picked').style.display='block'; $('picker').style.display='none'; $('fields').style.display='block';
+  $('bpl').value=it.bpl0||''; $('lay').value=it.lay0||'';
+  if(!it.bpl0&&it.plt){ $('total').dataset.plt=it.plt; } else delete $('total').dataset.plt;
+  upd(); $('plt').focus();
+}
+$('repick').addEventListener('click',()=>{ sel=null; $('picked').style.display='none'; $('picker').style.display='block'; $('fields').style.display='none'; });
+
+/* ---------- 수량 ---------- */
+function total(){ return nz($('plt').value)*nz($('bpl').value)*nz($('lay').value)+nz($('nb').value); }
+function upd(){
+  const p=nz($('plt').value), b=nz($('bpl').value), l=nz($('lay').value), n=nz($('nb').value), t=total();
+  let s=''; if(p) s=p+'PLT × ('+b+'박스 × '+l+'단 = '+(b*l)+')'; if(n) s+=(s?' + ':'')+'낱박스 '+n;
+  if(p&&(!b||!l)) s='파레트가 있으면 1단 박스 수와 단 수를 넣어 주세요';
+  $('total').innerHTML=fmt(t)+' 박스<small>'+esc(s)+'</small>';
+}
+['plt','bpl','lay','nb'].forEach(k=>$(k).addEventListener('input',upd));
+function parseExp(raw){
+  const d=String(raw||'').replace(/\D/g,''); let y,m,dd;
+  if(d.length===6){ y=2000+Number(d.slice(0,2)); m=d.slice(2,4); dd=d.slice(4,6); }
+  else if(d.length===8){ y=Number(d.slice(0,4)); m=d.slice(4,6); dd=d.slice(6,8); }
+  else return null;
+  const dt=new Date(y,Number(m)-1,Number(dd));
+  if(dt.getFullYear()!==y||dt.getMonth()!==Number(m)-1||dt.getDate()!==Number(dd)) return null;
+  return y+'-'+m+'-'+dd;
+}
+$('exp').addEventListener('input',()=>{
+  const v=$('exp').value.trim(), e=parseExp(v);
+  $('expShow').textContent = !v ? '' : (e ? '유통기한 '+e : '날짜로 읽히지 않습니다 (예: 270807)');
+  $('expShow').style.color = (v&&!e) ? '#c62828' : '#757575';
+});
+
+/* ---------- 사진 ---------- */
+let photos=[];
+function shrink(file,max,q){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      const k=Math.min(1,max/Math.max(img.width,img.height)), w=Math.round(img.width*k), h=Math.round(img.height*k);
+      const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg',q));
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src=url;
+  });
+}
+async function addFiles(fs){
+  for(const f of fs){
+    if(photos.length>=6){ toast('사진은 한 건에 6장까지입니다'); break; }
+    try{ photos.push({d:await shrink(f,1280,0.72), th:await shrink(f,160,0.6)}); }catch(e){ toast('사진을 읽지 못했습니다'); }
+  }
+  drawThumbs();
+}
+function drawThumbs(){ $('thumbs').innerHTML=photos.map((p,i)=>'<div><img src="'+p.th+'" alt="사진 '+(i+1)+'"><b data-i="'+i+'">×</b></div>').join(''); }
+$('shoot').addEventListener('click',()=>$('file').click());
+$('pickPhoto').addEventListener('click',()=>$('file2').click());
+$('file').addEventListener('change',e=>{ addFiles([...e.target.files]); e.target.value=''; });
+$('file2').addEventListener('change',e=>{ addFiles([...e.target.files]); e.target.value=''; });
+$('thumbs').addEventListener('click',e=>{ const b=e.target.closest('b'); if(!b) return; photos.splice(Number(b.dataset.i),1); drawThumbs(); });
+
+/* ---------- 저장 ---------- */
+const base=()=>DB+'/r/'+K+'/ipgo/'+day.value;
+const pbase=()=>DB+'/r/'+K+'/ipgophoto/'+day.value;
+async function put(url,body,method){ const r=await fetch(url,{method:method||'PUT',body:JSON.stringify(body)}); if(!r.ok) throw new Error(r.status); }
+let saving=false;
+$('save').addEventListener('click',async()=>{
+  if(saving) return;
+  if(!K){ toast('비밀 링크로 열어야 저장됩니다'); return; }
+  if(!sel){ toast('품목을 골라 주세요'); return; }
+  const p=nz($('plt').value), b=nz($('bpl').value), l=nz($('lay').value), n=nz($('nb').value), t=total();
+  if(p&&(!b||!l)){ toast('1단 박스 수와 단 수를 넣어 주세요'); return; }
+  if(t<=0){ toast('수량을 넣어 주세요'); return; }
+  const ev=$('exp').value.trim(), e=parseExp(ev);
+  if(ev&&!e){ toast('유통기한을 다시 확인해 주세요'); return; }
+  if(!photos.length && !confirm('사진 없이 저장할까요?')) return;
+  if(!confirm($('pickedName').textContent+'\n'+fmt(t)+'박스'+(e?'\n유통기한 '+e:'\n유통기한 없음')+'\n\n이대로 저장할까요?')) return;
+  saving=true; $('save').disabled=true; $('save').textContent='저장 중…';
+  const now=Date.now(), rid=now.toString(36)+Math.random().toString(36).slice(2,6);
+  try{
+    for(let i=0;i<photos.length;i++){
+      $('save').textContent='사진 올리는 중 '+(i+1)+'/'+photos.length;
+      await put(pbase()+'/'+rid+'/p'+i+'.json',{d:photos[i].d,t:now});
+    }
+    const rec={item:sel.id, bar:sel.bar||'', vendor:sel.vendor||'', name:sel.name, plt:p, bpl:b, lay:l, nb:n, total:t, exp:e||'', memo:$('memo').value.trim(), ph:photos.length, by:me(), t:now};
+    if(photos.length) rec.th=photos.map(x=>x.th);
+    await put(base()+'/'+rid+'.json',rec);
+    toast('저장됨 · '+fmt(t)+'박스');
+    photos=[]; drawThumbs(); ['plt','nb','exp','memo'].forEach(k=>$(k).value=''); $('expShow').textContent='';
+    $('repick').click(); $('q').value=''; drawList();
+  }catch(err){
+    toast('저장 실패 · 인터넷을 확인하고 다시 눌러 주세요 (적은 내용은 그대로 있습니다)');
+  }finally{ saving=false; $('save').disabled=false; $('save').textContent='입고 저장'; }
+});
+
+/* ---------- 목록 ---------- */
+let recs={}, es=null, online=false;
+const hhmm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+function qty(r){ let s=''; if(r.plt) s=r.plt+'PLT × '+r.bpl+'×'+r.lay+'단'; if(r.nb) s+=(s?' + ':'')+'낱 '+r.nb; return s+' = '+fmt(r.total)+'박스'; }
+function draw(){
+  const ids=Object.keys(recs).filter(k=>recs[k]&&recs[k].t).sort((a,b)=>recs[a].t-recs[b].t);
+  const act=ids.filter(k=>!recs[k].x);
+  if(!ids.length){ $('recs').innerHTML=$('sum').innerHTML='<div style="color:#757575;font-size:13px">아직 없습니다</div>'; return; }
+  const by={}; let tot=0;
+  act.forEach(k=>{ const r=recs[k], key=(r.vendor?r.vendor+') ':'')+r.name; (by[key]=by[key]||{t:0,p:0,n:0}); by[key].t+=r.total; by[key].p+=nz(r.plt); by[key].n++; tot+=r.total; });
+  $('sum').innerHTML='<table><tr><th>품목</th><th class="r">PLT</th><th class="r">박스</th></tr>'+
+    Object.keys(by).map(k=>'<tr><td>'+esc(k)+'</td><td class="r">'+(by[k].p||'')+'</td><td class="r">'+fmt(by[k].t)+'</td></tr>').join('')+
+    '<tr><th>합계 '+Object.keys(by).length+'품목</th><th></th><th class="r">'+fmt(tot)+'</th></tr></table>';
+  $('recs').innerHTML=ids.slice().reverse().map(k=>{ const r=recs[k];
+    return '<div class="rec'+(r.x?' x':'')+'"><div class="n">'+esc((r.vendor?r.vendor+') ':'')+r.name)+'</div>'+
+      '<div class="q">'+esc(qty(r))+'</div>'+
+      '<div class="m">'+(r.exp?'유통기한 '+esc(r.exp)+' · ':'')+hhmm(r.t)+' '+esc(r.by||'')+(r.memo?' · '+esc(r.memo):'')+(r.ph?'':' · <span class="nophoto">사진 없음</span>')+
+      (r.x?' · 취소됨 '+hhmm(r.x.t)+' '+esc(r.x.by||''):'')+'</div>'+
+      (r.th?'<div class="thumbs" style="margin:6px 0 0">'+(Array.isArray(r.th)?r.th:Object.values(r.th)).map((s,i)=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s)?'<img src="'+s+'" data-rid="'+k+'" data-i="'+i+'" alt="입고 사진 '+(i+1)+'">':'').join('')+'</div>':'')+
+      '<button type="button" class="s" data-rid="'+k+'" data-act="'+(r.x?'undo':'x')+'">'+(r.x?'되살리기':'취소')+'</button></div>'; }).join('');
+}
+$('recs').addEventListener('click',async e=>{
+  const img=e.target.closest('img[data-rid]');
+  if(img){
+    const v=$('view'); v.querySelector('img').src=img.src; v.style.display='flex';
+    try{ const r=await fetch(pbase()+'/'+img.dataset.rid+'/p'+img.dataset.i+'/d.json'); const d=await r.json(); if(typeof d==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d)&&v.style.display==='flex') v.querySelector('img').src=d; }catch(err){}
+    return;
+  }
+  const b=e.target.closest('button[data-act]'); if(!b) return;
+  const rid=b.dataset.rid, r=recs[rid]; if(!r) return;
+  if(b.dataset.act==='x'){ if(!confirm('이 입고를 취소할까요?\n'+r.name+' '+fmt(r.total)+'박스\n(지워지지 않고 취소 표시만 남습니다)')) return; }
+  try{ await put(base()+'/'+rid+'/x.json', b.dataset.act==='x'?{by:me(),t:Date.now()}:null); }catch(err){ toast('바꾸지 못했습니다 · 인터넷을 확인하세요'); }
+});
+$('view').addEventListener('click',()=>{ $('view').style.display='none'; });
+function onMsg(m){
+  const p=m.path.split('/').filter(Boolean);
+  if(!p.length){ recs=m.data||{}; }
+  else if(p.length===1){ if(m.data==null) delete recs[p[0]]; else recs[p[0]]=m.data; }
+  else { const r=recs[p[0]]=recs[p[0]]||{}; if(p.length===2){ if(m.data==null) delete r[p[1]]; else r[p[1]]=m.data; } }
+  draw();
+}
+function connect(){
+  if(es) es.close(); recs={}; draw(); online=false; setSt('#bbb','연결 중…');
+  es=new EventSource(base()+'.json');
+  es.addEventListener('put',e=>onMsg(JSON.parse(e.data)));
+  es.addEventListener('patch',e=>{ const m=JSON.parse(e.data); Object.keys(m.data||{}).forEach(k=>onMsg({path:(m.path==='/'?'':m.path)+'/'+k,data:m.data[k]})); });
+  es.addEventListener('cancel',()=>{ setSt('#c62828','권한 없음 · 링크를 확인하세요'); });
+  es.onopen=()=>{ online=true; setSt('#2e7d32','연결됨 · 저장하면 바로 입고리스트에 들어갑니다'); };
+  es.onerror=()=>{ online=false; setSt('#c62828','연결 끊김 · 다시 연결 중'); };
+}
+drawChips(); drawList();
+if(!K){ setSt('#c62828','비밀 링크로 열어야 저장됩니다 (실사앱을 한 번 연 폰이면 자동으로 됩니다)'); }
+else { day.addEventListener('change',()=>{ if(day.value) connect(); }); connect(); }
+})();
+</script>
+</body>
+</html>
+<!-- v2026-12-04a -->

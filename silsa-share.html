@@ -706,6 +706,43 @@ connect();
 })();
 </script>
 <script>
+/* 오늘 입고 표시 (2026-12-04): 입고 앱(ipgo.html)에 적은 그날 입고를 품목 카드에 보여준다 */
+(function(){
+  var DB="https://daesun-picking-default-rtdb.asia-southeast1.firebasedatabase.app", K=null;
+  try{ K=(location.hash.match(/k=([A-Za-z0-9]{32})/)||[])[1]||localStorage.getItem('lk'); }catch(e){}
+  var dayEl=document.getElementById('liveDay');
+  if(!K||!dayEl||!window.EventSource) return;
+  var es=null, sums={}, timer=null;
+  function paint(){
+    ITEMS.forEach(function(it){
+      var el=document.getElementById('ipgo'+it.id), s=sums[it.id];
+      if(!s){ if(el) el.remove(); return; }
+      if(!el){ var tags=document.querySelector('#card'+it.id+' .tags'); if(!tags) return;
+        el=document.createElement('span'); el.id='ipgo'+it.id; el.className='tag'; el.style.cssText='background:#e8f5e9;color:#2e7d32'; tags.appendChild(el); }
+      el.textContent='오늘 입고 '+s.toLocaleString('ko-KR');
+    });
+  }
+  function load(){
+    var day=dayEl.value;
+    fetch(DB+'/r/'+K+'/ipgo/'+day+'.json').then(function(r){return r.json();}).then(function(d){
+      if(day!==dayEl.value) return;
+      sums={};
+      Object.keys(d||{}).forEach(function(k){ var r=d[k]; if(!r||r.x||r.item==null||!(r.total>0)) return; sums[r.item]=(sums[r.item]||0)+Number(r.total); });
+      paint();
+    }).catch(function(){});
+  }
+  function connect(){
+    if(es) es.close(); sums={}; paint();
+    es=new EventSource(DB+'/r/'+K+'/ipgo/'+dayEl.value+'.json');
+    var kick=function(){ clearTimeout(timer); timer=setTimeout(load,300); };
+    es.addEventListener('put',kick); es.addEventListener('patch',kick);
+  }
+  dayEl.addEventListener('change',function(){ if(dayEl.value) connect(); });
+  setInterval(paint,3000);
+  connect();
+})();
+</script>
+<script>
 /* 아이폰 화면 겹침 고침 (2026-12-04) */
 (function(){
   var h=document.querySelector('header'), t=document.getElementById('tabs');
@@ -723,4 +760,4 @@ connect();
 </script>
 </body>
 </html>
-<!-- v2026-12-04a -->
+<!-- v2026-12-04b -->
