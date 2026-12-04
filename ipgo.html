@@ -59,7 +59,8 @@ td.r,th.r{text-align:right}
 </head>
 <body>
 <header>
-  <h1>대선 입고 등록 <a href="silsa-share.html" style="float:right;font-size:13px;font-weight:400;color:#fff">실사앱 ›</a></h1>
+  <nav class="appnav" style="display:flex;gap:6px;margin:0 0 8px"><a href="silsa-share.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">실사</a><span style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:#fff;color:#16181d;">입고</span><a href="picking.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">피킹지</a></nav>
+  <h1>대선 입고 등록</h1>
   <div class="row">
     <input type="date" id="day">
     <input type="text" id="who" placeholder="이름" maxlength="10">
@@ -306,4 +307,4 @@ else { day.addEventListener('change',()=>{ if(day.value) connect(); }); connect(
 </script>
 </body>
 </html>
-<!-- v2026-12-04a -->
+<!-- v2026-12-05a -->

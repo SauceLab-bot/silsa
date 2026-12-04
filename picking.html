@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>대선 피킹지</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" defer></script>
 <style>
 :root{--bg:#f4f5f7;--card:#fff;--ink:#16181d;--sub:#5d6470;--line:#d9dde3;--warn:#b42318;--warnbg:#fff1ee}
 *{box-sizing:border-box}
@@ -20,10 +21,14 @@ main{padding:12px 16px 80px;max-width:760px;margin:0 auto}
 .chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
 .chip.on{background:#16181d;color:#fff;border-color:#16181d}
 #q{width:100%;padding:12px 14px;font-size:16px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.opt{display:flex;gap:8px;margin-bottom:10px}
+.opt label{flex:1;font-size:12px;color:var(--sub);font-weight:600;min-width:0}
+.opt select{display:block;width:100%;margin-top:3px;padding:10px 8px;font-size:15px;font-weight:700;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 .tools{display:flex;gap:8px;margin-bottom:12px}
 .tools button{flex:1;padding:10px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:14px;font-weight:600}
+.tools #go{background:#16181d;color:#fff;border-color:#16181d;flex:1.4}
 .c{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;break-inside:avoid}
-.c.done{opacity:.55}
+.c.done{opacity:.4}
 .ch{display:flex;align-items:stretch;cursor:pointer}
 .band{width:64px;flex:none;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;line-height:1.2}
 .nm{flex:1;padding:10px 12px;min-width:0}
@@ -33,23 +38,59 @@ main{padding:12px 16px 80px;max-width:760px;margin:0 auto}
 .bx small{display:block;font-size:12px;color:var(--sub);font-weight:500}
 .w{background:var(--warnbg);color:var(--warn);font-size:14px;font-weight:700;padding:7px 12px;border-top:1px solid #f5c6bd}
 .items{display:none;border-top:1px solid var(--line)}
-.c.open .items{display:block}
-.it{display:flex;gap:10px;align-items:center;padding:11px 12px;border-bottom:1px solid #eef0f3}
-.it input{width:24px;height:24px;flex:none}
-.it .n{flex:1;font-size:16px;min-width:0}
-.it .n small{display:block;color:var(--sub);font-size:12px}
-.it .b{font-weight:800;font-size:20px;flex:none}
-.it.ok .n{text-decoration:line-through;color:var(--sub)}
-.big{display:block;width:calc(100% - 24px);margin:10px 12px;padding:12px;border:0;border-radius:10px;background:#16181d;color:#fff;font-size:15px;font-weight:700}
-#sign{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:16px}
-#sign.on{display:flex}
-#sign .s1{font-size:11vw;font-weight:800}
-#sign .s2{font-size:26vw;font-weight:900;line-height:1.05;word-break:keep-all}
-#sign .s3{font-size:6vw;margin-top:3vh;font-weight:700}
-#sign .s4{font-size:4.5vw;margin-top:2vh;background:#fff;color:#b42318;border-radius:10px;padding:8px 14px;font-weight:800}
+.it{display:flex;gap:10px;align-items:center;padding:6px 12px;border-bottom:1px solid #eef0f3}
+.it .n{flex:1;min-width:0}.it .n small{display:block;color:var(--sub);font-size:12px}
+.it .b{font-weight:800;font-size:18px;flex:none}
+.it i{width:5mm;height:5mm;border:1.5px solid #000;flex:none;display:block}
+/* 한 센터씩 보는 화면 */
+#mode{position:fixed;inset:0;z-index:20;background:#fff;display:none;flex-direction:column;transition:background .3s}
+#mode.on{display:flex}
+#mode.fin{background:#0b0c0f}
+#mh{color:#fff;padding:10px 14px 12px;flex:none}
+#mh .row{display:flex;align-items:center;gap:10px}
+#mh button{border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700}
+#mh .pos{margin-left:auto;font-size:13px;opacity:.9}
+#mh .v{font-size:15px;font-weight:700;margin-top:8px;opacity:.95}
+#mh .cn{font-size:44px;font-weight:900;line-height:1.05;word-break:keep-all}
+#mh .pg{font-size:15px;font-weight:700;margin-top:4px}
+#mh .bar{height:6px;background:rgba(255,255,255,.3);border-radius:3px;margin-top:8px;overflow:hidden}
+#mh .bar i{display:block;height:100%;background:#fff;width:0;transition:width .2s}
+#mw{background:var(--warnbg);color:var(--warn);font-weight:800;font-size:15px;padding:8px 14px;flex:none}
+#ml{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.r{display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid #e6e9ee;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background .15s,opacity .15s}
+.r .k{width:34px;height:34px;border:2.5px solid #16181d;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:transparent}
+.r .n{flex:1;font-size:19px;font-weight:700;min-width:0;word-break:keep-all}
+.r .n small{display:block;font-size:12px;color:var(--sub);font-weight:500}
+.r .q{font-size:30px;font-weight:900;flex:none;min-width:48px;text-align:right}
+.r.ok{background:#2a2d33;opacity:.5}
+.r.ok .k{background:#16181d;color:#fff;border-color:#000}
+.r.ok .n,.r.ok .q{color:#c9ced6;text-decoration:line-through}
+.r.ok .n small{color:#9aa3af}
+#mf{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:#fff;flex:none}
+#mf button{flex:1;padding:13px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:15px;font-weight:700}
+#fin{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;background:rgba(11,12,15,.92)}
+#mode.fin #fin{display:flex}
+#fin .f1{font-size:64px;font-weight:900}
+#fin .f2{font-size:26px;font-weight:800;margin-top:6px}
+#fin .f3{font-size:18px;margin-top:22px;opacity:.85}
+.r .sc{font-size:11px;font-weight:800;color:#0b5cad;border:1.5px solid #0b5cad;border-radius:6px;padding:2px 5px;margin-left:6px;white-space:nowrap}
+.r.ok .sc{color:#9aa3af;border-color:#9aa3af}
+#scan{position:fixed;inset:0;z-index:30;background:#000;display:none;flex-direction:column;color:#fff}
+#scan.on{display:flex}
+#scan .t{padding:14px;flex:none}
+#scan .t small{font-size:13px;opacity:.8}
+#scan .t b{display:block;font-size:24px;line-height:1.2;margin-top:2px;word-break:keep-all}
+#scan .vw{flex:1;position:relative;overflow:hidden;min-height:0}
+#scan video{width:100%;height:100%;object-fit:cover}
+#scan .ln{position:absolute;left:8%;right:8%;top:50%;height:2px;background:#ff3b30;box-shadow:0 0 8px #ff3b30}
+#smsg{padding:14px;font-size:18px;font-weight:800;min-height:64px;flex:none}
+#scan.bad #smsg{background:#b42318}
+#scan.good #smsg{background:#1b7f3b}
+#scan .bt{display:flex;gap:8px;padding:10px 14px 16px;flex:none}
+#scan .bt button{flex:1;padding:14px;border-radius:10px;border:1px solid #666;background:#222;color:#fff;font-size:15px;font-weight:700}
 .ph{display:none}
 @media print{
- header,.chips,#q,.tools,.pick,.big,#sign{display:none!important}
+ header,.chips,#q,.opt,.tools,.pick,#mode,#scan{display:none!important}
  body{background:#fff;font-size:12pt} main{padding:0;max-width:none}
  .c{border:2px solid #000;border-radius:0;margin:0 0 6mm;opacity:1!important}
  body.each .c{break-after:page}
@@ -57,28 +98,37 @@ main{padding:12px 16px 80px;max-width:760px;margin:0 auto}
  .band{-webkit-print-color-adjust:exact;print-color-adjust:exact;width:22mm;font-size:12pt}
  .nm b{font-size:30pt} .bx{font-size:20pt}
  .w{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:11pt}
- .it{padding:2mm 3mm} .it input{width:5mm;height:5mm}
+ .it{padding:2mm 3mm}
  .ph{display:block;font-size:11pt;margin-bottom:4mm}
 }
 </style>
 </head>
 <body>
-<header><h1>대선 피킹지</h1><div class="sum" id="sum">피킹 파일을 열어 주세요</div></header>
+<header><nav class="appnav" style="display:flex;gap:6px;margin:0 0 8px"><a href="silsa-share.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">실사</a><a href="ipgo.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">입고</a><span style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:#fff;color:#16181d;">피킹지</span></nav><h1>대선 피킹지</h1><div class="sum" id="sum">피킹 파일을 열어 주세요</div></header>
 <main>
 <label class="pick" id="pick">피킹 엑셀 파일 열기<input type="file" id="f" accept=".xlsx,.xls"></label>
 <div id="app" hidden>
  <div class="ph" id="ph"></div>
  <div class="chips" id="chips"></div>
  <input id="q" placeholder="센터 이름 찾기">
- <div class="tools"><button id="p1">피킹지 인쇄(이어서)</button><button id="p2">피킹지 인쇄(센터마다 새 장)</button><button id="re">다른 파일</button></div>
+ <div class="opt"><label>품목<select id="sg"><option value="">전체 품목</option><option value="etc">동원·위닝 등 (원웨이브 제외)</option><option value="ow">원웨이브만</option></select></label><label>같이 하는 인원<select id="sn"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label>내 번호<select id="sm"><option>1</option></select></label></div>
+ <div class="tools"><button id="go">피킹 시작</button><button id="p1">인쇄</button><button id="p2">인쇄(센터별 새 장)</button><button id="re">다른 파일</button></div>
  <div id="list"></div>
 </div>
 </main>
-<div id="sign"><div class="s1"></div><div class="s2"></div><div class="s3"></div><div class="s4"></div></div>
+<div id="mode">
+ <div id="mh"><div class="row"><button id="mx">← 목록</button><button id="msc">바코드 확인 꺼짐</button><span class="pos" id="mpos"></span></div>
+  <div class="v" id="mv"></div><div class="cn" id="mc"></div><div class="pg" id="mp"></div><div class="bar"><i id="mb"></i></div></div>
+ <div id="mw" hidden></div>
+ <div id="ml"></div>
+ <div id="mf"><button id="mprev">◀ 이전 센터</button><button id="mnext">다음 센터 ▶</button></div>
+ <div id="fin"><div class="f1">✔</div><div class="f2" id="f2"></div><div class="f3" id="f3"></div></div>
+</div>
+<div id="scan"><div class="t"><small>이 품목의 상자 바코드를 찍으세요</small><b id="swant"></b></div><div class="vw"><video id="sv" playsinline muted></video><div class="ln"></div></div><div id="smsg"></div><div class="bt"><button id="sx">취소</button><button id="sskip">바코드 없이 체크</button></div></div>
 <script>
-const COLOR={'GS':'#0b5cad','BGF리테일':'#6a2c91','코리아세븐':'#1b7f3b','이마트24':'#b26a00'};
-const SHORT={'GS':'GS','BGF리테일':'BGF\n(CU)','코리아세븐':'세븐','이마트24':'이마트\n24'};
-let G=[],date='',filt='',key='';
+const COLOR={'GS':'#0b5cad','BGF리테일':'#6a2c91','코리아세븐':'#1b7f3b','이마트24':'#b26a00','롯데마트':'#c8102e','GS수퍼':'#00796b'};
+const SHORT={'GS':'GS','BGF리테일':'BGF\n(CU)','코리아세븐':'세븐','이마트24':'이마트\n24','롯데마트':'롯데\n마트','GS수퍼':'GS\n수퍼'};
+let G=[],date='',filt='',key='',cur=-1,timer=0,wl=null,grp='',nP=1,me=1,scanOn=false,want=-1,stream=null,zx=null,det=null,loopT=0,lastC='',lastT=0;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function base(n){return String(n).replace(/★/g,'').replace(/\(.*?\)/g,'').replace(/_\d+$/,'').replace(/[0-9]+$/,'').replace(/[A-Z]$/,'').trim()}
@@ -97,43 +147,99 @@ function load(rows){
   for(const g of G){ g.tot=g.items.reduce((s,i)=>s+i.q,0);
     g.same=G.filter(o=>o!==g&&base(o.c)===base(g.c));
     g.near=G.filter(o=>o!==g&&o.v===g.v&&near(o.c,g.c)); }
-  key='pick:'+date; $('#pick').hidden=true; $('#app').hidden=false; filt=''; draw();
+  key='pick2:'+date; $('#pick').hidden=true; $('#app').hidden=false; filt=''; draw();
 }
-function st(){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch(e){return{}}}
-function sv(o){try{localStorage.setItem(key,JSON.stringify(o))}catch(e){}}
+let S=null,SK='';
+function st(){if(SK!==key){SK=key;try{S=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){S={}}}return S}
+function sv(o){S=o;try{localStorage.setItem(key,JSON.stringify(o))}catch(e){}}
+const K=(g,j)=>g.v+'|'+g.c+'|'+j+'|'+g.items[j].b;
+const inG=it=>!grp||(grp==='ow')===it.n.startsWith('원웨이브)');
+const its=g=>g.items.map((it,j)=>j).filter(j=>inG(g.items[j]));
+const gt=g=>its(g).reduce((a,j)=>a+g.items[j].q,0);
+const isDone=(g,s)=>its(g).every(j=>s[K(g,j)]);
+const warns=g=>{const w=[];if(g.same.length)w.push('같은 이름 주의: '+g.same.map(o=>o.v+' '+plain(o.c)).join(' · '));if(g.near.length)w.push('글자 비슷: '+g.near.map(o=>plain(o.c)).join(' · '));return w};
+function pool(){return G.map((g,i)=>i).filter(i=>(!filt||G[i].v===filt)&&its(G[i]).length)}
+// 같은 파일이면 어느 휴대폰에서나 똑같이 나뉜다: 파일 순서대로 박스 수가 비슷하게 nP묶음
+function share(){const L=pool(),T=L.reduce((a,i)=>a+gt(G[i]),0)||1,o={};let c=0;for(const i of L){const t=gt(G[i]);o[i]=Math.min(nP-1,Math.floor((c+t/2)/T*nP));c+=t}return o}
+function vis(){const q=$('#q').value.trim(),sh=share();return pool().filter(i=>(nP<2||sh[i]===me-1)&&(!q||G[i].c.includes(q)))}
 function draw(){
-  const vs=[...new Set(G.map(g=>g.v))],tot=G.reduce((s,g)=>s+g.tot,0),s=st();
-  $('#sum').textContent=`출고 ${date} · ${G.length}센터 · ${tot.toLocaleString()}박스`;
+  const vs=[...new Set(G.map(g=>g.v))],has=G.filter(g=>its(g).length),tot=has.reduce((a,g)=>a+gt(g),0),s=st(),V=vis(),mt=V.reduce((a,i)=>a+gt(G[i]),0),nd=V.filter(i=>isDone(G[i],s)).length;
+  $('#sum').textContent=`출고 ${date} · `+(nP>1?`내 몫(${me}번) `:'')+`${V.length}센터 · ${mt.toLocaleString()}박스 · 완료 ${nd}곳`+(nP>1||grp?` · 전체 ${has.length}센터 ${tot.toLocaleString()}박스`:'');
   $('#ph').textContent=`대선 피킹지 · 출고 ${date} · ${G.length}센터 · ${tot.toLocaleString()}박스`;
-  $('#chips').innerHTML=[['','전체',tot,G.length]].concat(vs.map(v=>[v,v,G.filter(g=>g.v===v).reduce((a,g)=>a+g.tot,0),G.filter(g=>g.v===v).length]))
+  $('#chips').innerHTML=[['','전체',tot,has.length]].concat(vs.map(v=>[v,v,has.filter(g=>g.v===v).reduce((a,g)=>a+gt(g),0),has.filter(g=>g.v===v).length]).filter(x=>x[3]))
     .map(([v,t,n,c])=>`<button class="chip${filt===v?' on':''}" data-v="${esc(v)}">${esc(t)} ${n.toLocaleString()}박스 · ${c}곳</button>`).join('');
-  const q=$('#q').value.trim();
-  $('#list').innerHTML=G.map((g,i)=>{ if(filt&&g.v!==filt)return''; if(q&&!g.c.includes(q))return'';
-    const done=g.items.every(it=>s[g.v+'|'+g.c+'|'+it.b]);
-    const w=[]; if(g.same.length)w.push('같은 이름 주의: '+g.same.map(o=>o.v+' '+plain(o.c)).join(' · '));
-    if(g.near.length)w.push('글자 비슷: '+g.near.map(o=>plain(o.c)).join(' · '));
+  const show=new Set(V);
+  $('#list').innerHTML=G.map((g,i)=>{ if(!show.has(i))return'';
+    const J=its(g),done=isDone(g,s),dn=J.filter(j=>s[K(g,j)]).length;
     return `<div class="c${done?' done':''}" data-i="${i}"><div class="ch"><div class="band" style="background:${COLOR[g.v]||'#444'}">${esc(SHORT[g.v]||g.v).replace('\n','<br>')}</div>
-     <div class="nm"><b>${esc(plain(g.c))}</b><span>${esc(g.v)} · ${g.items.length}품목${g.c.includes('★')?' · ★':''}</span></div>
-     <div class="bx">${g.tot}<small>박스</small></div></div>
-     ${w.map(x=>`<div class="w">⚠ ${esc(x)}</div>`).join('')}
-     <div class="items">${g.items.map(it=>{const k=g.v+'|'+g.c+'|'+it.b;return `<label class="it${s[k]?' ok':''}"><input type="checkbox" data-k="${esc(k)}"${s[k]?' checked':''}><span class="n">${esc(it.n)}<small>${esc(it.b)}${it.e?' · '+esc(it.e):''}${it.miss?' · 미출 '+it.miss:''}</small></span><span class="b">${it.q}</span></label>`}).join('')}
-     <button class="big" data-sign="${i}">센터명 크게 보기 (상자에 적을 때)</button></div></div>`}).join('');
+     <div class="nm"><b>${esc(plain(g.c))}</b><span>${esc(g.v)} · ${J.length}품목${g.c.includes('★')?' · ★':''}${done?' · 완료':dn?' · '+dn+'개 담음':''}</span></div>
+     <div class="bx">${gt(g)}<small>박스</small></div></div>
+     ${warns(g).map(x=>`<div class="w">⚠ ${esc(x)}</div>`).join('')}
+     <div class="items">${J.map(j=>g.items[j]).map(it=>`<div class="it"><i></i><span class="n">${esc(it.n)}<small>${esc(it.b)}${it.e?' · '+esc(it.e):''}${it.miss?' · 미출 '+it.miss:''}</small></span><span class="b">${it.q}</span></div>`).join('')}</div></div>`}).join('');
 }
+// 한 센터씩 보는 화면
+function openC(i){cur=i;clearTimeout(timer);$('#mode').classList.remove('fin');$('#mode').classList.add('on');renderC();$('#ml').scrollTop=0;
+  if(navigator.wakeLock&&!wl)navigator.wakeLock.request('screen').then(x=>{wl=x;x.addEventListener('release',()=>wl=null)}).catch(()=>{})}
+function closeC(){closeScan();clearTimeout(timer);$('#mode').classList.remove('on','fin');cur=-1;if(wl){wl.release();wl=null}draw()}
+function renderC(){const g=G[cur],s=st(),v=vis(),pos=v.indexOf(cur);
+  $('#mh').style.background=COLOR[g.v]||'#222'; $('#mv').textContent=g.v; $('#mc').textContent=plain(g.c)+(g.c.includes('★')?' ★':'');
+  $('#mpos').textContent=(pos>=0?(pos+1)+' / '+v.length+' 센터':'');
+  const w=warns(g);$('#mw').hidden=!w.length;$('#mw').textContent=w.length?'⚠ '+w.join('  ·  '):'';
+  $('#ml').innerHTML=its(g).map(j=>[g.items[j],j]).map(([it,j])=>`<div class="r${s[K(g,j)]?' ok':''}" data-j="${j}"><span class="k">✓</span><span class="n">${esc(it.n)}<small>${esc(it.b)}${it.e?' · '+esc(it.e):''}${it.miss?' · 미출 '+it.miss:''}</small></span>${scanOn&&canScan(it)&&!s[K(g,j)]?'<span class="sc">바코드</span>':''}<span class="q">${it.q}</span></div>`).join('');
+  prog()}
+function prog(){const g=G[cur],s=st(),J=its(g),T=gt(g);let dn=0,db=0;J.forEach(j=>{if(s[K(g,j)]){dn++;db+=g.items[j].q}});
+  $('#mp').textContent=`${dn} / ${J.length} 품목 · ${db} / ${T} 박스`+(grp?(grp==='ow'?' · 원웨이브만':' · 원웨이브 제외'):'');$('#mb').style.width=(T?db/T*100:0)+'%'}
+function nextOf(i,dir,onlyOpen){const v=vis(),s=st();if(!v.length)return -1;let p=v.indexOf(i);
+  for(let n=1;n<=v.length;n++){const k=v[((p+dir*n)%v.length+v.length)%v.length];if(k===i)break;if(!onlyOpen||!isDone(G[k],s))return k}return -1}
+// 바코드: 상자의 14자리(물류 바코드)는 앞 1자리와 끝 검증숫자를 떼면 낱개 13자리의 앞 12자리와 같다
+const norm=c=>{c=String(c).replace(/\D/g,'');return c.length===14?c.slice(1,13):c.length===13?c.slice(0,12):c};
+const canScan=it=>/^\d{13}$/.test(it.b);
+function nameOf(n){for(const g of G)for(const it of g.items)if(canScan(it)&&norm(it.b)===n)return it.n;return ''}
+function openScan(j){want=j;const it=G[cur].items[j];$('#swant').textContent=it.n+' · '+it.q+'박스';$('#smsg').textContent='카메라를 켜는 중…';$('#scan').className='on';lastC='';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#smsg').textContent='이 브라우저에서는 카메라를 쓸 수 없습니다. "바코드 없이 체크"를 누르세요.';return}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false}).then(st=>{
+    if(!$('#scan').classList.contains('on')){st.getTracks().forEach(t=>t.stop());return}
+    stream=st;const v=$('#sv');v.srcObject=st;v.play().catch(()=>{});$('#smsg').textContent='바코드를 빨간 줄에 맞추세요';
+    if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['ean_13','itf','code_128','upc_a']})}catch(e){det=null}}
+    if(det){const tick=()=>{if(!stream)return;det.detect(v).then(r=>{if(r&&r[0])onCode(r[0].rawValue)}).catch(()=>{}).finally(()=>{loopT=setTimeout(tick,180)})};tick()}
+    else if(window.ZXing){zx=new ZXing.BrowserMultiFormatReader();zx.decodeFromStream(st,v,(res)=>{if(res)onCode(res.getText())}).catch(()=>{})}
+    else $('#smsg').textContent='바코드 읽는 부품을 불러오지 못했습니다. 인터넷을 확인하거나 "바코드 없이 체크"를 누르세요.'
+  }).catch(()=>{$('#smsg').textContent='카메라 사용이 허용되지 않았습니다. 브라우저에서 카메라를 허용하거나 "바코드 없이 체크"를 누르세요.'})}
+function closeScan(){clearTimeout(loopT);if(zx){try{zx.reset()}catch(e){}zx=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#sv').srcObject=null;$('#scan').className='';want=-1}
+function onCode(c){const n=norm(c),now=Date.now();if(want<0||(n===lastC&&now-lastT<1500))return;lastC=n;lastT=now;const it=G[cur].items[want];
+  if(n===norm(it.b)){const j=want;$('#scan').className='on good';$('#smsg').textContent='맞습니다 ✓';if(navigator.vibrate)navigator.vibrate(60);setTimeout(()=>{closeScan();tog(j,true)},350)}
+  else{const nm=nameOf(n);$('#scan').className='on bad';$('#smsg').textContent=nm?'다른 품목입니다: '+nm:'이 품목의 바코드가 아닙니다 ('+c+')';if(navigator.vibrate)navigator.vibrate([120,80,120])}}
+$('#sx').onclick=closeScan;
+$('#sskip').onclick=()=>{const j=want;closeScan();if(j>=0)tog(j,true)};
+function scUI(){$('#msc').textContent='바코드 확인 '+(scanOn?'켜짐':'꺼짐');$('#msc').style.background=scanOn?'#fff':'transparent';$('#msc').style.color=scanOn?'#16181d':'#fff'}
+$('#msc').onclick=()=>{scanOn=!scanOn;cfgSave();scUI();if(cur>=0)renderC()};
+$('#ml').onclick=e=>{const r=e.target.closest('.r');if(!r||$('#mode').classList.contains('fin'))return;const j=+r.dataset.j,g=G[cur];
+  if(scanOn&&!st()[K(g,j)]&&canScan(g.items[j]))openScan(j);else tog(j)};
+function tog(j,on){const g=G[cur],k=K(g,j),s=st(),r=$('#ml .r[data-j="'+j+'"]');
+  if(on===undefined?s[k]:!on)delete s[k];else s[k]=1;sv(s);if(r)r.classList.toggle('ok',!!s[k]);prog();
+  if(s[k]&&isDone(g,s)){const n=nextOf(cur,1,true);$('#f2').textContent=g.v+' '+plain(g.c)+' 완료';
+    $('#f3').textContent=n>=0?'다음: '+G[n].v+' '+plain(G[n].c):'보이는 센터를 모두 끝냈습니다';$('#mode').classList.add('fin');
+    timer=setTimeout(()=>{n>=0?openC(n):closeC()},1300)}}
+$('#fin').onclick=()=>{clearTimeout(timer);const s=st(),n=nextOf(cur,1,true);n>=0?openC(n):closeC()};
+$('#mx').onclick=closeC;
+$('#mprev').onclick=()=>{const n=nextOf(cur,-1,false);if(n>=0)openC(n)};
+$('#mnext').onclick=()=>{const n=nextOf(cur,1,false);if(n>=0)openC(n)};
+$('#go').onclick=()=>{const v=vis(),s=st();if(!v.length)return;const n=v.find(i=>!isDone(G[i],s));openC(n===undefined?v[0]:n)};
 $('#f').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=x=>{const wb=XLSX.read(x.target.result,{type:'array',cellDates:false});load(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:null}))};rd.readAsArrayBuffer(f)};
 $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(b){filt=b.dataset.v;draw()}};
 $('#q').oninput=draw;
-$('#list').onclick=e=>{const sg=e.target.closest('[data-sign]');if(sg){show(G[+sg.dataset.sign]);return}
-  if(e.target.closest('.items'))return; const c=e.target.closest('.c');if(c)c.classList.toggle('open')};
-$('#list').onchange=e=>{const k=e.target.dataset.k;if(!k)return;const s=st();if(e.target.checked)s[k]=1;else delete s[k];sv(s);
-  e.target.closest('.it').classList.toggle('ok',e.target.checked);
-  const c=e.target.closest('.c');c.classList.toggle('done',[...c.querySelectorAll('input')].every(i=>i.checked))};
-function show(g){const el=$('#sign');el.style.background=COLOR[g.v]||'#222';el.querySelector('.s1').textContent=g.v;el.querySelector('.s2').textContent=plain(g.c);
-  el.querySelector('.s3').textContent=`${g.items.length}품목 · ${g.tot}박스`;
-  const o=g.same.map(x=>x.v+' '+plain(x.c)).concat(g.near.map(x=>plain(x.c)));const s4=el.querySelector('.s4');s4.textContent=o.length?'헷갈리지 말 것: '+o.join(' · '):'';s4.style.display=o.length?'':'none';el.classList.add('on')}
-$('#sign').onclick=()=>$('#sign').classList.remove('on');
+function cfgSave(){try{localStorage.setItem('pick:cfg',JSON.stringify({grp,nP,me,scanOn}))}catch(e){}}
+function cfgUI(){$('#sm').innerHTML=Array.from({length:nP},(x,i)=>`<option${i+1===me?' selected':''}>${i+1}</option>`).join('');$('#sn').value=nP;$('#sg').value=grp;$('#sm').parentNode.style.visibility=nP>1?'':'hidden'}
+try{const c=JSON.parse(localStorage.getItem('pick:cfg')||'{}');grp=c.grp||'';nP=c.nP||1;me=Math.min(c.me||1,nP);scanOn=!!c.scanOn}catch(e){}
+cfgUI();scUI();
+$('#sg').onchange=e=>{grp=e.target.value;cfgSave();draw()};
+$('#sn').onchange=e=>{nP=+e.target.value;me=Math.min(me,nP);cfgSave();cfgUI();draw()};
+$('#sm').onchange=e=>{me=+e.target.value;cfgSave();draw()};
+$('#list').onclick=e=>{const c=e.target.closest('.c');if(c)openC(+c.dataset.i)};
 $('#p1').onclick=()=>{document.body.classList.remove('each');print()};
 $('#p2').onclick=()=>{document.body.classList.add('each');print()};
 $('#re').onclick=()=>{$('#app').hidden=true;$('#pick').hidden=false;$('#f').value=''};
 </script>
+<!-- v2026-12-05a -->
 </body>
 </html>
