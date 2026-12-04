@@ -575,21 +575,30 @@ async function saveWorkbook(wb, fname){
 }
 </script>
 <script>
-/* 아이폰 화면 겹침 고침 (2026-12-04) */
+/* 화면 겹침 고침 (2026-12-04): 탭만 고정 · 키보드가 실제로 떠 있는 동안만 아래 버튼 숨김
+   (안드로이드는 키보드를 내려도 입력칸에 초점이 남으므로, 초점이 아니라 화면 높이로 판단한다) */
 (function(){
   var h=document.querySelector('header'), t=document.getElementById('tabs');
   if(h && t) h.after(t);
+  var vv=window.visualViewport, maxH=0;
+  function hgt(){ return vv ? vv.height : window.innerHeight; }
+  function chk(){
+    var a=document.activeElement, inp=!!(a && a.matches && a.matches('input'));
+    var x=hgt(); if(x>maxH) maxH=x;
+    document.body.classList.toggle('kb', inp && x < maxH-120);
+  }
   document.addEventListener('focusin',function(e){
     if(e.target.matches && e.target.matches('input')){
-      document.body.classList.add('kb');
-      setTimeout(function(){ e.target.scrollIntoView({block:'center',behavior:'smooth'}); },350);
+      setTimeout(function(){ chk(); e.target.scrollIntoView({block:'center',behavior:'smooth'}); },350);
     }
   });
-  document.addEventListener('focusout',function(){
-    setTimeout(function(){ var a=document.activeElement; if(!a || !a.matches || !a.matches('input')) document.body.classList.remove('kb'); },150);
-  });
+  document.addEventListener('focusout',function(){ setTimeout(chk,150); });
+  if(vv) vv.addEventListener('resize',chk);
+  window.addEventListener('resize',chk);
+  window.addEventListener('orientationchange',function(){ maxH=0; setTimeout(chk,500); });
+  chk();
 })();
 </script>
 </body>
 </html>
-<!-- v2026-12-04a -->
+<!-- v2026-12-04c -->

@@ -668,7 +668,7 @@ function connect(){
   es.addEventListener('patch',e=>{ const m=JSON.parse(e.data); Object.keys(m.data||{}).forEach(k=>onMsg({path:(m.path==='/'?'':m.path)+'/'+k,data:m.data[k]})); });
   es.addEventListener('cancel',()=>{ online=false; setSt('#c62828','권한 없음 · 링크를 확인하세요'); });
   es.onopen=()=>{ online=true; status(); flush(); };
-  es.onerror=()=>{ online=false; status(); };
+  es.onerror=()=>{ online=false; status(); if(es && es.readyState===2){ const dead=es; setTimeout(()=>{ if(es===dead) connect(); },3000); } };
   watchDone();
 }
 let done=null, es2=null;
@@ -686,7 +686,7 @@ doneBtn.style.cssText='background:#2e7d32;color:#fff';
 document.querySelector('footer').appendChild(doneBtn);
 doneBtn.onclick=async()=>{
   await new Promise(r=>setTimeout(r,800)); await flush();
-  if(Object.keys(pend).length||!online){ toast('아직 올리지 못한 입력이 있습니다. 인터넷을 확인하고 다시 눌러 주세요'); return; }
+  if(Object.keys(pend).length){ toast('아직 올리지 못한 입력이 '+Object.keys(pend).length+'건 있습니다. 인터넷을 확인하고 다시 눌러 주세요'); return; }
   const ids=ITEMS.filter(it=>calc(it.id)); const n=ids.length, miss=ITEMS.length-n;
   if(!n){ toast('입력된 품목이 없습니다'); return; }
   let total=0; const items={};
@@ -697,10 +697,11 @@ doneBtn.onclick=async()=>{
     const r=await fetch(doneBase()+'.json',{method:'PUT',body:JSON.stringify({info:info,items:items})});
     if(!r.ok) throw new Error(r.status);
     done=info; status(); toast('실사 완료 저장됨 · '+n+'품목 · '+fmt(total)+'박스');
-  }catch(e){ toast('완료 저장 실패 · 인터넷을 확인하세요'); }
+  }catch(e){ toast('완료 저장 실패 ('+(e&&e.message||'')+') · 인터넷을 확인하고 다시 눌러 주세요'); }
 };
 dayEl.addEventListener('change',()=>{ if(dayEl.value) connect(); });
 window.addEventListener('online',()=>flush());
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ if(!es || es.readyState===2) connect(); else flush(); } });
 setInterval(()=>{ if(Object.keys(pend).length) flush(); },15000);
 connect();
 })();
@@ -743,21 +744,30 @@ connect();
 })();
 </script>
 <script>
-/* 아이폰 화면 겹침 고침 (2026-12-04) */
+/* 화면 겹침 고침 (2026-12-04): 탭만 고정 · 키보드가 실제로 떠 있는 동안만 아래 버튼 숨김
+   (안드로이드는 키보드를 내려도 입력칸에 초점이 남으므로, 초점이 아니라 화면 높이로 판단한다) */
 (function(){
   var h=document.querySelector('header'), t=document.getElementById('tabs');
   if(h && t) h.after(t);
+  var vv=window.visualViewport, maxH=0;
+  function hgt(){ return vv ? vv.height : window.innerHeight; }
+  function chk(){
+    var a=document.activeElement, inp=!!(a && a.matches && a.matches('input'));
+    var x=hgt(); if(x>maxH) maxH=x;
+    document.body.classList.toggle('kb', inp && x < maxH-120);
+  }
   document.addEventListener('focusin',function(e){
     if(e.target.matches && e.target.matches('input')){
-      document.body.classList.add('kb');
-      setTimeout(function(){ e.target.scrollIntoView({block:'center',behavior:'smooth'}); },350);
+      setTimeout(function(){ chk(); e.target.scrollIntoView({block:'center',behavior:'smooth'}); },350);
     }
   });
-  document.addEventListener('focusout',function(){
-    setTimeout(function(){ var a=document.activeElement; if(!a || !a.matches || !a.matches('input')) document.body.classList.remove('kb'); },150);
-  });
+  document.addEventListener('focusout',function(){ setTimeout(chk,150); });
+  if(vv) vv.addEventListener('resize',chk);
+  window.addEventListener('resize',chk);
+  window.addEventListener('orientationchange',function(){ maxH=0; setTimeout(chk,500); });
+  chk();
 })();
 </script>
 </body>
 </html>
-<!-- v2026-12-04b -->
+<!-- v2026-12-04c -->
