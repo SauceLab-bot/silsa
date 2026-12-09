@@ -192,7 +192,7 @@ ITEMS.forEach(it => state[it.id] = {
   sp: {},           // 자리 줄: {키: {p,n,l,b,d,t}}
   d6:null, d5:null, d4:null, d3:null, d2:null, d1:null, nb2:null
 });
-const APP_VER = '2026-12-09b';  // 파일 끝 주석 <!-- v… -->과 같게. 화면 머리에 v12-09a처럼 보임 (새로고침 확인용)
+const APP_VER = '2026-12-09c';  // 파일 끝 주석 <!-- v… -->과 같게. 화면 머리에 v12-09a처럼 보임 (새로고침 확인용)
 document.getElementById('ver').textContent = 'v' + APP_VER.slice(5);
 const LOC = {};  // 품목명(locKey) → 지난번 기록 {places:[{p,...}]} (작업 4가 채움)
 
@@ -705,6 +705,7 @@ dayEl.value=workDay();
 // curDay: 지금 연결된 날짜. connect()에서만 바뀐다. 쓰기·대기열은 모두 이 날짜 기준 (날짜 칸 값을 직접 쓰지 않음)
 let curDay='';
 const base=()=>DB+'/r/'+K+'/silsa2/'+curDay;
+let started=0, beat=0;   // 연결 시작 시각 · 마지막 소식 시각 (끊긴 줄 찾기)
 let es=null, applying=false, noQ=false, pend={}, pendSp={}, legacy={}, timers={}, meta={}, online=false;
 // pend[id] = {s,by,t} → PATCH 품목 칸 · pendSp['<id>|<key>'] = Spot(PUT) | null(DELETE) → 자리 줄 하나씩
 const OLD=['sPLT','nb1','lay','plts'];
@@ -732,6 +733,8 @@ function loadPend(){
 function savePend(){ try{ localStorage.setItem(pkey(),JSON.stringify(pend)); localStorage.setItem(spkey(),JSON.stringify(pendSp)); }catch(e){} }
 function status(){ const n=pendN();
   if(rejected){ setSt('#c62828','저장 거절됨 ('+rejected+') · 링크를 확인하세요'+(n?' · 올릴 것 '+n+'건':'')); return; }   // 다음에 저장이 한 번 성공할 때까지 남김
+  // 20초 넘게 줄이 안 열리면 폰의 연결 줄(한 서버 6줄)이 다른 탭에 막혀 있을 가능성이 크다 (2026-12-09)
+  if(!online && es && es.readyState!==1 && started && Date.now()-started>20000){ setSt('#c62828','연결이 늦어요 · 폰 브라우저에서 실사·입고 앱의 다른 탭을 닫고 새로고침해 주세요'+(n?' · 올릴 것 '+n+'건':'')); return; }
   setSt(online?'#2e7d32':'#c62828',(online?'같이 쓰기 연결됨':'연결 끊김 · 다시 연결 중')+(n?' · 올릴 것 '+n+'건':'')+doneText()); }
 // 품목 칸만 (자리 줄은 sp/<key>로 따로 올림)
 function enc(id){
@@ -813,6 +816,8 @@ function queue(id){
   timers[id]=setTimeout(()=>{ delete timers[id]; migrate(id); pend[id]=enc(id); savePend(); meta[id]={by:pend[id].by,t:pend[id].t}; showBy(id); status(); flush(); },600);
 }
 let flushing=false, again=false, rejected=0;
+// 올리기가 성공했고 같이 쓰기 줄도 열려 있으면 '연결됨'으로 되돌린다 (2026-12-09)
+function alive(){ if(!online && es && es.readyState===1){ online=true; beat=Date.now(); } }
 async function flush(){
   if(flushing){ again=true; return; }
   flushing=true;
@@ -833,7 +838,7 @@ async function flush(){
         try{
           const r=await fetch(url, v ? {method:'PUT',body:JSON.stringify(v)} : {method:'DELETE'});
           if(moved()){ left=true; break; }   // 날짜가 바뀜: 이 줄도 대기열에 남김 (다시 보내도 같은 값)
-          if(r.ok){ rejected=0; if((k in P) && JSON.stringify(P[k])===JSON.stringify(v)){ delete P[k]; savePend(); } else again=true; }
+          if(r.ok){ rejected=0; alive(); if((k in P) && JSON.stringify(P[k])===JSON.stringify(v)){ delete P[k]; savePend(); } else again=true; }
           else { bad(r); break; }
         }catch(e){ online=false; stop=true; break; }
       }
@@ -844,7 +849,7 @@ async function flush(){
         try{
           const r=await fetch(B+'/'+id+'.json',{method:'PATCH',body:JSON.stringify(body)});  // PUT 금지: sp가 지워짐
           if(moved()) break;
-          if(r.ok){ rejected=0; if(Q[id] && Q[id].t===body.t){ delete Q[id]; savePend(); } else again=true; }
+          if(r.ok){ rejected=0; alive(); if(Q[id] && Q[id].t===body.t){ delete Q[id]; savePend(); } else again=true; }
           else { bad(r); break; }
         }catch(e){ online=false; stop=true; break; }
       }
@@ -900,18 +905,19 @@ function connect(){
   }
   curDay=dayEl.value||curDay; loadPend(); legacy={};   // 날짜 칸을 비워도 지금 날짜 유지
   ITEMS.forEach(it=>{ dec(it.id, null); applying=true; try{ paint(it.id,false); }catch(e){ console.error(e); } finally{ applying=false; } });   // 그리기 오류가 나도 연결은 연다
-  setSt('#bbb','연결 중…');
+  setSt('#bbb','연결 중…'); started=Date.now(); beat=0;
   es=new EventSource(base()+'.json');
+  ['put','patch','keep-alive'].forEach(t=>es.addEventListener(t,()=>{ beat=Date.now(); }));
   es.addEventListener('put',e=>onMsg(JSON.parse(e.data)));
   es.addEventListener('patch',e=>{ const m=JSON.parse(e.data), p=m.path.split('/').filter(Boolean);
     if(p.length===1){ applyPatch(p[0], m.data); return; }  // 품목 PATCH({s,by,t}/{by,t})
     Object.keys(m.data||{}).forEach(k=>onMsg({path:(m.path==='/'?'':m.path)+'/'+k,data:m.data[k]})); });
   es.addEventListener('cancel',()=>{ online=false; setSt('#c62828','권한 없음 · 링크를 확인하세요'); });
-  es.onopen=()=>{ online=true; status(); flush(); };
+  es.onopen=()=>{ online=true; beat=Date.now(); status(); flush(); };
   es.onerror=()=>{ online=false; status(); if(es && es.readyState===2){ const dead=es; setTimeout(()=>{ if(es===dead) connect(); },3000); } };
   watchDone(); loadLoc();
 }
-let done=null, es2=null;
+let done=null;
 const locUrl=()=>DB+'/r/'+K+'/silsa2loc.json';
 async function loadLoc(){
   try{
@@ -926,11 +932,12 @@ const doneBase=()=>DB+'/r/'+K+'/silsa2done/'+curDay;
 const hhmm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
 function lastEdit(){ let m=0; for(const k in meta){ if(meta[k]&&meta[k].t>m) m=meta[k].t; } return m; }
 function doneText(){ if(!done||!done.t) return ''; return lastEdit()>done.t ? ' · ⚠ 완료('+hhmm(done.t)+') 뒤 수정됨 — 실사 완료를 다시 누르세요' : ' · ✅ 완료 '+hhmm(done.t)+' '+(done.by||''); }
-function watchDone(){
-  if(es2) es2.close(); done=null;
-  es2=new EventSource(doneBase()+'/info.json');
-  es2.addEventListener('put',e=>{ const m=JSON.parse(e.data); if(m.path==='/'){ done=m.data; } else { done=done||{}; done[m.path.slice(1)]=m.data; } status(); });
+// 완료 기록은 상시 연결 대신 읽어 온다 (2026-12-09): 서버가 HTTP/1.1만 받아 폰은 한 서버에 6줄까지만 연다
+async function pollDone(){
+  const day=curDay;
+  try{ const r=await fetch(doneBase()+'/info.json'); if(!r.ok) return; const d=await r.json(); if(day!==curDay) return; done=(d&&typeof d==='object')?d:null; status(); }catch(e){}
 }
+function watchDone(){ done=null; pollDone(); }
 const doneBtn=document.createElement('button'); doneBtn.id='doneBtn'; doneBtn.type='button'; doneBtn.textContent='✅ 실사 완료';
 doneBtn.style.cssText='background:#2e7d32;color:#fff';
 document.querySelector('footer').appendChild(doneBtn);
@@ -965,7 +972,7 @@ doneBtn.onclick=async()=>{
   }catch(e2){ setTimeout(()=>toast('완료는 저장됐지만 지난번 자리 기록은 못 남겼습니다'),2000); }
 };
 /* 신상품 임시 카드 (2026-12-05): 입고 앱에서 '목록에 없는 품목'으로 적은 품목을 실사 카드로 띄운다 */
-const NV='신상품(임시)'; let es3=null, tmpSig='';
+const NV='신상품(임시)'; let tmpSig='';
 function applyNew(d){
   d=d||{};
   const ids=Object.keys(d).filter(k=>/^9\d{5}$/.test(k)&&d[k]&&d[k].name).map(Number).sort((a,b)=>a-b);
@@ -982,22 +989,22 @@ function applyNew(d){
   }
   render(); document.getElementById('totalCnt').textContent=ITEMS.length; connect();
 }
-function watchNew(){
-  if(es3) es3.close(); let nd={};
-  const url=DB+'/r/'+K+'/newitem.json';
-  const on=m=>{ const p=m.path.split('/').filter(Boolean);
-    if(!p.length) nd=m.data||{};
-    else if(p.length===1){ if(m.data==null) delete nd[p[0]]; else nd[p[0]]=m.data; }
-    else { fetch(url).then(r=>r.json()).then(d=>{ nd=d||{}; applyNew(nd); }).catch(()=>{}); return; }
-    applyNew(nd); };
-  es3=new EventSource(url);
-  es3.addEventListener('put',e=>on(JSON.parse(e.data)));
-  es3.addEventListener('patch',e=>{ const m=JSON.parse(e.data); Object.keys(m.data||{}).forEach(k=>on({path:(m.path==='/'?'':m.path)+'/'+k,data:m.data[k]})); });
+async function watchNew(){
+  try{ const r=await fetch(DB+'/r/'+K+'/newitem.json'); if(!r.ok) return; const d=await r.json(); applyNew((d&&typeof d==='object')?d:{}); }catch(e){}
 }
 dayEl.addEventListener('change',()=>{ if(dayEl.value) connect(); });
 window.addEventListener('online',()=>flush());
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ if(!es || es.readyState===2) connect(); else flush(); } });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ if(!es || es.readyState===2) connect(); else { flush(); pollDone(); watchNew(); } } });
 setInterval(()=>{ if(pendN()) flush(); },15000);
+setInterval(()=>{ pollDone(); watchNew(); },30000);
+// 끊긴 줄 찾기 (2026-12-09): 서버는 소식이 없어도 keep-alive를 보낸다. 100초 넘게 아무 소식이 없으면 다시 연결.
+// 20초 넘게 '연결 중'이면 폰의 연결 줄(한 서버 6줄)이 다른 탭에 막혀 있을 가능성이 크다.
+setInterval(()=>{
+  if(!es) return;
+  const now=Date.now();
+  if(es.readyState===1 && beat && now-beat>100000){ connect(); return; }
+  if(es.readyState!==1) status();
+},15000);
 connect();
 watchNew();
 })();
@@ -1008,8 +1015,8 @@ watchNew();
   var DB="https://daesun-picking-default-rtdb.asia-southeast1.firebasedatabase.app", K=null;
   try{ K=(location.hash.match(/k=([A-Za-z0-9]{32})/)||[])[1]||localStorage.getItem('lk'); }catch(e){}
   var dayEl=document.getElementById('liveDay');
-  if(!K||!dayEl||!window.EventSource) return;
-  var es=null, sums={}, timer=null;
+  if(!K||!dayEl) return;
+  var sums={};
   function paint(){
     ITEMS.forEach(function(it){
       var el=document.getElementById('ipgo'+it.id), s=sums[it.id];
@@ -1028,14 +1035,12 @@ watchNew();
       paint();
     }).catch(function(){});
   }
-  function connect(){
-    if(es) es.close(); sums={}; paint();
-    es=new EventSource(DB+'/r/'+K+'/ipgo/'+dayEl.value+'.json');
-    var kick=function(){ clearTimeout(timer); timer=setTimeout(load,300); };
-    es.addEventListener('put',kick); es.addEventListener('patch',kick);
-  }
+  // 상시 연결 대신 30초마다 읽는다 (2026-12-09): 폰은 한 서버에 6줄까지만 연다
+  function connect(){ sums={}; paint(); load(); }
   dayEl.addEventListener('change',function(){ if(dayEl.value) connect(); });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) load(); });
   setInterval(paint,3000);
+  setInterval(load,30000);
   connect();
 })();
 </script>
@@ -1066,4 +1071,4 @@ watchNew();
 </script>
 </body>
 </html>
-<!-- v2026-12-09b -->
+<!-- v2026-12-09c -->
