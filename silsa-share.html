@@ -192,7 +192,7 @@ ITEMS.forEach(it => state[it.id] = {
   sp: {},           // 자리 줄: {키: {p,n,l,b,d,t}}
   d6:null, d5:null, d4:null, d3:null, d2:null, d1:null, nb2:null
 });
-const APP_VER = '2026-12-09a';  // 파일 끝 주석 <!-- v… -->과 같게. 화면 머리에 v12-09a처럼 보임 (새로고침 확인용)
+const APP_VER = '2026-12-09b';  // 파일 끝 주석 <!-- v… -->과 같게. 화면 머리에 v12-09a처럼 보임 (새로고침 확인용)
 document.getElementById('ver').textContent = 'v' + APP_VER.slice(5);
 const LOC = {};  // 품목명(locKey) → 지난번 기록 {places:[{p,...}]} (작업 4가 채움)
 
@@ -972,10 +972,14 @@ function applyNew(d){
   const sig=ids.map(i=>i+':'+d[i].name).join('|'); if(sig===tmpSig) return; tmpSig=sig;
   for(let i=ITEMS.length-1;i>=0;i--){ if(ITEMS[i].tmp&&ids.indexOf(ITEMS[i].id)<0){ delete state[ITEMS[i].id]; ITEMS.splice(i,1); } }
   ids.forEach(id=>{ if(state[id]) return; const r=d[id], b=Number(r.bpl)>0?Number(r.bpl):null, l=Number(r.lay)>0?Number(r.lay):null;
-    ITEMS.push({id:id,vendor:NV,name:String(r.name).replace(/[<>&"'`]/g,'').slice(0,60),plt:(b&&l)?b*l:null,staged:false,tally:false,bpl0:b,lay0:l,unconf:false,tmp:true});
+    // 이름이 "위닝)상품명"처럼 아는 업체로 시작하면 그 업체 탭에 넣는다 (2026-12-09)
+    const raw=String(r.name).replace(/[<>&"'`]/g,'').slice(0,60), m=/^([^)]+)\)(.+)$/.exec(raw), v=(m&&ORDER.indexOf(m[1])>=0)?m[1]:NV;
+    ITEMS.push({id:id,vendor:v,name:v===NV?raw:m[2].trim()+' (신상품)',plt:(b&&l)?b*l:null,staged:false,tally:false,bpl0:b,lay0:l,unconf:false,tmp:true});
     state[id]={bpl:b,layers:l,sp:{},d6:null,d5:null,d4:null,d3:null,d2:null,d1:null,nb2:null}; });
-  if(ORDER.indexOf(NV)<0) ORDER.push(NV);
-  if(GROUPS[3].vendors.indexOf(NV)<0) GROUPS[3].vendors.push(NV);
+  if(ITEMS.some(i=>i.tmp&&i.vendor===NV)){
+    if(ORDER.indexOf(NV)<0) ORDER.push(NV);
+    if(GROUPS[3].vendors.indexOf(NV)<0) GROUPS[3].vendors.push(NV);
+  }
   render(); document.getElementById('totalCnt').textContent=ITEMS.length; connect();
 }
 function watchNew(){
@@ -1062,4 +1066,4 @@ watchNew();
 </script>
 </body>
 </html>
-<!-- v2026-12-09a -->
+<!-- v2026-12-09b -->
