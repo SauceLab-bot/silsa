@@ -192,7 +192,7 @@ ITEMS.forEach(it => state[it.id] = {
   sp: {},           // 자리 줄: {키: {p,n,l,b,d,t}}
   d6:null, d5:null, d4:null, d3:null, d2:null, d1:null, nb2:null
 });
-const APP_VER = '2026-12-09c';  // 파일 끝 주석 <!-- v… -->과 같게. 화면 머리에 v12-09a처럼 보임 (새로고침 확인용)
+const APP_VER = '2026-12-11a';  // 파일 끝 주석 <!-- v… -->과 같게. 화면 머리에 v12-09a처럼 보임 (새로고침 확인용)
 document.getElementById('ver').textContent = 'v' + APP_VER.slice(5);
 const LOC = {};  // 품목명(locKey) → 지난번 기록 {places:[{p,...}]} (작업 4가 채움)
 
@@ -508,20 +508,37 @@ function refreshProgress(){
   });
 }
 
+// 자리 입력칸의 숫자를 자리로 더한다. 1 = 더함, 0 = 넣은 숫자 없음, -1 = 소비기한이 틀려 못 더함
+// ＋를 안 눌러도 카드를 닫을 때·화면이 꺼질 때·실사 완료 전에 이걸로 더한다 (2026-12-11: 낱개 10을 넣고 ＋를 안 눌러 빠진 일)
+function commitPending(id){
+  const g = k => document.getElementById(k+id);
+  const num = el => { const v = el ? Number(el.value) : 0; return (el && el.value!=='' && isFinite(v) && v>0) ? v : 0; };
+  const n = num(g('spn')), l = num(g('spl')), b = num(g('spb'));
+  if(!n && !l && !b) return 0;
+  const dEl = g('spd'), raw = dEl && dEl.value ? String(dEl.value).trim() : '';
+  const d = parseExp(raw);
+  if(raw && !d) return -1;
+  const pEl = g('spp');
+  addSpot(id, {p:placeName(pEl ? pEl.value : ''), n:n, l:l, b:b, d:d, t:Date.now()});
+  ['spn','spl','spb','spd'].forEach(k=>{ const el = g(k); if(el) el.value=''; });
+  return 1;
+}
+// 모든 품목의 안 누른 입력을 더한다 → {added: 더한 품목 이름들, bad: 소비기한이 틀려 못 더한 품목 이름들}
+function commitAllPending(){
+  const added = [], bad = [];
+  ITEMS.forEach(it=>{ const r = commitPending(it.id); if(r===1) added.push(it.name); else if(r===-1) bad.push(it.name); });
+  if(added.length) toast('＋를 안 누른 입력을 더했습니다: '+added.join(', '));
+  return {added, bad};
+}
+
 document.getElementById('list').addEventListener('click', e=>{
   const add = e.target.closest('.spot-add');
   if(add){
     const id = Number(add.dataset.tid);
-    const g = k => document.getElementById(k+id);
-    const num = el => { const v = el ? Number(el.value) : 0; return (el && el.value!=='' && isFinite(v) && v>0) ? v : 0; };
-    const n = num(g('spn')), l = num(g('spl')), b = num(g('spb'));
-    if(!n && !l && !b){ toast('PLT나 낱BOX를 넣으세요'); return; }
-    const dEl = g('spd'), raw = dEl ? dEl.value.trim() : '';
-    const d = parseExp(raw);
-    if(raw && !d){ toast('소비기한을 확인하세요 (예 1120 = 11월 20일)'); dEl.focus(); return; }
-    addSpot(id, {p:placeName(g('spp').value), n:n, l:l, b:b, d:d, t:Date.now()});
-    ['spn','spl','spb','spd'].forEach(k=>{ const el = g(k); if(el) el.value=''; });
-    g('spn').focus();
+    const r = commitPending(id);
+    if(r===0){ toast('PLT나 낱BOX를 넣으세요'); return; }
+    if(r===-1){ toast('소비기한을 확인하세요 (예 1120 = 11월 20일)'); document.getElementById('spd'+id).focus(); return; }
+    document.getElementById('spn'+id).focus();
     return;
   }
   const plBtn = e.target.closest('.pl-btn');
@@ -539,7 +556,16 @@ document.getElementById('list').addEventListener('click', e=>{
   if(!head) return;
   const card = head.parentNode;
   const wasOpen = card.classList.contains('open');
-  document.querySelectorAll('.card.open').forEach(c=>c.classList.remove('open'));
+  document.querySelectorAll('.card.open').forEach(c=>{
+    // 닫히는 카드에 ＋ 안 누른 숫자가 있으면 더한다
+    const a = c.querySelector('.spot-add');
+    if(a && a.dataset.tid!==undefined){
+      const id = Number(a.dataset.tid), r = commitPending(id);
+      if(r===1) toast('＋를 안 누른 입력을 더했습니다');
+      if(r===-1){ toast('소비기한이 틀려 더하지 못했습니다 — 고친 뒤 ＋를 누르세요'); return; }
+    }
+    c.classList.remove('open');
+  });
   if(!wasOpen){
     card.classList.add('open');
     card.scrollIntoView({behavior:'smooth', block:'nearest'});
@@ -942,7 +968,12 @@ const doneBtn=document.createElement('button'); doneBtn.id='doneBtn'; doneBtn.ty
 doneBtn.style.cssText='background:#2e7d32;color:#fff';
 document.querySelector('footer').appendChild(doneBtn);
 doneBtn.onclick=async()=>{
-  await new Promise(r=>setTimeout(r,800)); await flush();
+  const pc=commitAllPending();   // ＋ 안 누른 숫자를 먼저 더한다
+  if(pc.bad.length){ toast('소비기한이 틀려 더하지 못한 입력이 있습니다: '+pc.bad.join(', ')+' — 고친 뒤 ＋를 누르고 다시 완료를 눌러 주세요'); return; }
+  await new Promise(r=>setTimeout(r,800));
+  // 방금 더한 자리가 올라가는 중이면 끝날 때까지 기다린 뒤 한 번 더 올린다 (flush는 도는 중이면 바로 돌아옴)
+  for(let i=0;i<40 && flushing;i++) await new Promise(r=>setTimeout(r,250));
+  await flush();
   if(pendN()){ toast('아직 올리지 못한 입력이 '+pendN()+'건 있습니다. 인터넷을 확인하고 다시 눌러 주세요'); return; }
   const day=curDay;
   await loadLoc();   // 지난번 자리를 최신으로 읽어 두고, 더 늦은 날짜 기록은 덮지 않는다
@@ -994,7 +1025,7 @@ async function watchNew(){
 }
 dayEl.addEventListener('change',()=>{ if(dayEl.value) connect(); });
 window.addEventListener('online',()=>flush());
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ if(!es || es.readyState===2) connect(); else { flush(); pollDone(); watchNew(); } } });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ commitAllPending(); flush(); return; } if(!document.hidden){ if(!es || es.readyState===2) connect(); else { flush(); pollDone(); watchNew(); } } });
 setInterval(()=>{ if(pendN()) flush(); },15000);
 setInterval(()=>{ pollDone(); watchNew(); },30000);
 // 끊긴 줄 찾기 (2026-12-09): 서버는 소식이 없어도 keep-alive를 보낸다. 100초 넘게 아무 소식이 없으면 다시 연결.
@@ -1071,4 +1102,4 @@ watchNew();
 </script>
 </body>
 </html>
-<!-- v2026-12-09c -->
+<!-- v2026-12-11a -->
