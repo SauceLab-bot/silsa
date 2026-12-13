@@ -125,6 +125,21 @@ header{position:static}
 .field input,.spot-row input{scroll-margin-top:90px; scroll-margin-bottom:90px}
 footer{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 body.kb footer{display:none}
+/* 중간 실사 (2026-12-12) */
+#midbar{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0 2px; font-size:13px}
+#midbar button{border:1px solid #c7d2fe; background:#eef2ff; color:#4338ca; border-radius:8px; padding:8px 10px; font-size:13px; font-weight:bold; cursor:pointer}
+#midbar button.on{background:#2e7d32; border-color:#2e7d32; color:#fff}
+#midbar .note{color:var(--sub); font-size:12px}
+.mid{font-size:13px; font-weight:bold; color:#92400e; margin-top:3px}
+.mid:empty,.midb:empty{display:none}
+.mid.ok{color:#2e7d32}
+.mid.diff{color:#c62828}
+.midb{grid-column:1/-1; margin-bottom:8px; font-size:13px; background:#f3f4f6; border-radius:8px; padding:8px 10px}
+.midb button{border:1px solid #d1d5db; background:#fff; border-radius:8px; padding:8px 10px; font-size:13px; margin:6px 6px 0 0; cursor:pointer}
+body.midonly .pane{display:block}
+body.midonly #tabs{display:none}
+body.midonly .card:not(.midt),body.midonly .vendor:not(:has(.midt)){display:none}
+body.midonly .vendor.closed .cards{display:block}
 .search input{font-size:16px !important}
 </style>
 </head>
@@ -134,6 +149,7 @@ body.kb footer{display:none}
   <h1>청라로지스 실재고 실사 <small style="color:#1565c0;font-size:12px">같이 쓰기</small> <small id="ver" style="color:#999;font-size:11px;font-weight:400"></small></h1>
   <div class="meta">발주처 대선 · 총 <span id="totalCnt"></span>품목 · 입력 <span id="doneCnt">0</span>건 · 기준 2026-08-06 실재고현황</div>
   <div id="live" style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:4px"><span class="ld" style="flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#bbb"></span><span class="lt">연결 전</span><input id="liveDay" type="date" title="실사 날짜" style="margin-left:auto;font-size:12px;padding:2px 4px;border:1px solid #ccc;border-radius:6px"></div>
+  <div id="midbar"></div>
   <div class="progress"><div id="bar"></div></div>
   <div id="tabs"></div>
 </header>
@@ -192,7 +208,7 @@ ITEMS.forEach(it => state[it.id] = {
   sp: {},           // 자리 줄: {키: {p,n,l,b,d,t}}
   d6:null, d5:null, d4:null, d3:null, d2:null, d1:null, nb2:null
 });
-const APP_VER = '2026-12-11a';  // 파일 끝 주석 <!-- v… -->과 같게. 화면 머리에 v12-09a처럼 보임 (새로고침 확인용)
+const APP_VER = '2026-12-12a';  // 파일 끝 주석 <!-- v… -->과 같게. 화면 머리에 v12-09a처럼 보임 (새로고침 확인용)
 document.getElementById('ver').textContent = 'v' + APP_VER.slice(5);
 const LOC = {};  // 품목명(locKey) → 지난번 기록 {places:[{p,...}]} (작업 4가 채움)
 
@@ -265,6 +281,45 @@ function lastLabel(rec){
   return '지난번 자리' + dt + ': ' + ps.map(x => x.p + ' ' + x.box).join(' · ');
 }
 /* SPOTS-LOGIC-END */
+/* MID-LOGIC-START */
+// 중간 실사 (2026-12-12): 납품처 묶음의 피킹이 끝날 때마다 우리 계산재고와 비교한다. DOM을 쓰지 않는다.
+// C = silsa2calc/<날짜> {base:{q}, pick:{납품처:{q}}, adj:{키:{item,n,t}}, stage:{단계:{by,t}}, ok·fld·re:{i번호:{t}}} · ipgo = [{item,total,t,xt}] 또는 null(못 읽음)
+const STAGES = [
+  {key:'lotte', label:'롯데',        cust:['lottemart','lottesuper']},
+  {key:'cu24',  label:'CU·이마트24', cust:['cu','e24']},
+  {key:'gs7',   label:'GS·세븐',     cust:['gs','gssuper','seven']}
+];
+const stagePick = (id, C, st) => st.cust.reduce((a,c) => { const p = C && C.pick && C.pick[c]; return a + nz(p && p.q && p.q['i'+id]); }, 0);
+const stageEnd = (C, st) => nz(C && C.stage && C.stage[st.key] && C.stage[st.key].t);
+const stageBlank = (C, st) => st.cust.some(c => !(C && C.pick && C.pick[c]));   // 수량이 안 들어온 납품처가 있음
+function midStatus(id, total, countT, C, ipgo){
+  const ended = STAGES.filter(st => stageEnd(C, st));
+  const pick = ended.reduce((a,st) => a + stagePick(id, C, st), 0), due = pick > 0;
+  const out = (k, x) => Object.assign({k, diff:null, calc:null, parts:null, due}, x);
+  const re = !!(C && C.re && C.re['i'+id]);   // 비우고 다시 세기로 한 품목
+  if(total===null || total===undefined) return out(due||re ? 'count' : 'idle');
+  const adj = Object.values((C && C.adj) || {}).filter(a => a && Number(a.item)===id);
+  const ins = (ipgo || []).filter(r => Number(r.item)===id);
+  const movedT = Math.max(0, ...ended.filter(st => stagePick(id, C, st)>0).map(st => stageEnd(C, st)), ...adj.map(a => nz(a.t)), ...ins.map(r => Math.max(nz(r.t), nz(r.xt))));
+  if(movedT>countT) return out('again', {movedT});
+  // old: 수량이 안 들어온 단계가 끝나기 전에 센 것 → 나중에 피킹됐는지 알 수 없다
+  const blank = ended.filter(st => stageBlank(C, st)), blind = {old:blank.some(st => stageEnd(C, st)>countT), movedT:Math.max(0, ...blank.map(st => stageEnd(C, st)))};
+  const q = C && C.base && C.base.q;
+  if(!q || q['i'+id]===undefined || q['i'+id]===null) return out('none', blind);
+  if(!ipgo) return out('load', blind);
+  if(blank.length) return out('wait', blind);
+  const parts = {base:nz(q['i'+id]), in:ins.filter(r => !r.xt).reduce((a,r) => a+nz(r.total), 0), adj:adj.reduce((a,x) => a+nz(x.n), 0), pick};
+  const calc = parts.base + parts.in + parts.adj - parts.pick, diff = total - calc;
+  return out(diff===0 ? 'ok' : 'diff', {diff, calc, parts});
+}
+// 센 시각 전에 끝난 단계 중 가장 늦은 것
+function midStage(countT, C){
+  const e = STAGES.filter(st => { const t = stageEnd(C, st); return t && t<=countT; }).sort((a,b) => stageEnd(C,b)-stageEnd(C,a));
+  return e.length ? e[0].key : 'start';
+}
+const midTarget = r => r.due || r.k==='count' || r.k==='again';
+const midLeft = list => ({left:list.filter(r => r.k==='count'||r.k==='again').length, all:list.filter(midTarget).length});
+/* MID-LOGIC-END */
 const fmt = n => n.toLocaleString('ko-KR');
 
 // 유효 PLT적재수: 조사값(1단박스수×단수) 우선, 없으면 기존 값
@@ -355,10 +410,12 @@ function cardHTML(it){
       <div class="left">
         <div class="name">${it.name}</div>
         <div class="tags">${tags}</div>
+        <div class="mid" id="mid${it.id}"></div>
       </div>
       <div class="sum" id="sum${it.id}">›</div>
     </div>
     <div class="card-body">
+      <div class="midb" id="midb${it.id}"></div>
       <div class="inputs">${f}</div>
       <div class="result" id="res${it.id}" style="display:none"></div>
       <div class="fefo" id="fefo${it.id}" style="display:none"></div>
@@ -806,12 +863,140 @@ function migrate(id){
   spotList(state[id].sp).forEach(([k,v])=>{ if(!((id+'|'+k) in pendSp)) pendSp[id+'|'+k]=wire(v); });
   pend[id]=enc(id); savePend();
 }
-function showBy(id){
+function showBy(id){ showByTag(id); midCard(id); midBarSoon(); }
+function showByTag(id){
   let el=document.getElementById('by'+id); const m=meta[id];
   if(!el){ const l=document.querySelector('#card'+id+' .tags'); if(!l) return; el=document.createElement('span'); el.id='by'+id; el.className='tag'; el.style.cssText='background:#e3f2fd;color:#1565c0'; l.appendChild(el); }
   el.textContent = m ? m.by+' '+new Date(m.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}) : '';
   el.style.display = m ? '' : 'none';
 }
+/* 중간 실사 (2026-12-12): 설계_중간실사_2026-12-11.md */
+let CALC=null, midBarT=0, synced=false;   // synced: 이 날짜의 실사 입력을 한 번이라도 다 받았나
+ const midSent={}, midBusy={};
+const calcBase=()=>DB+'/r/'+K+'/silsa2calc/'+curDay;
+const midIpgo=()=>(window.__ipgo && window.__ipgo.day===curDay) ? window.__ipgo.list : null;
+const signed=n=>n<0 ? '−'+fmt(-n) : (n>0 ? '+' : '')+fmt(n);
+const midOn=()=>!!(CALC && CALC.base);   // 시작 재고가 없는 날은 지금까지와 똑같이
+// 센 시각 = 지금 들어 있는 것 중 가장 먼저 넣은 시각. 한 줄만 고쳐도 옛 수량이 새로 센 것처럼 보이면 안 된다
+function countTime(id){
+  const i='i'+id, of=k=>nz(CALC && CALC[k] && CALC[k][i] && CALC[k][i].t), t=spotsOf(id).map(sp=>nz(sp.t));
+  if(KEYS.some(k=>state[id][k]!=null && state[id][k]!=='')) t.push(of('fld') || nz(meta[id] && meta[id].t));
+  return Math.max(t.length ? Math.min(...t) : 0, of('ok'));
+}
+function midOf(id){
+  if(!midOn()) return {k:'none',diff:null,calc:null,parts:null,due:false,old:false};
+  const c=calc(id);
+  return midStatus(id, c?c.total:null, countTime(id), CALC, midIpgo());
+}
+// silsa2calc/<날짜>/<kind>/<key> 하나를 쓰거나(v) 지운다(null). 성공하면 이 휴대폰에도 바로 반영
+async function setCalc(kind,key,v){
+  const day=curDay;
+  try{ const r=await fetch(calcBase()+'/'+kind+'/'+key+'.json', v ? {method:'PUT',body:JSON.stringify(v)} : {method:'DELETE'}); if(!r.ok) return false; }
+  catch(e){ return false; }
+  if(day!==curDay) return true;
+  CALC=Object.assign({},CALC); CALC[kind]=Object.assign({},CALC[kind]); if(v) CALC[kind][key]=v; else delete CALC[kind][key];
+  paintMid(); return true;
+}
+function midFld(id){   // 선작업 칸을 처음 넣은 시각 (자리 줄과 달리 칸마다 시각이 없다)
+  if(midOn() && !(CALC.fld && CALC.fld['i'+id]) && KEYS.some(k=>state[id][k]!=null && state[id][k]!=='')) setCalc('fld','i'+id,{t:nz(meta[id] && meta[id].t)||Date.now()});
+}
+const MIDTXT={count:'세어 주세요', again:'다시 확인', wait:'피킹 수량 기다리는 중', load:'불러오는 중', none:'', idle:''};
+function midCard(id){
+  const el=document.getElementById('mid'+id), box=document.getElementById('midb'+id), card=document.getElementById('card'+id);
+  if(!el || !box) return;
+  const r=midOf(id), known=r.k==='ok'||r.k==='diff';
+  let t=known ? '차이 '+signed(r.diff)+(r.k==='ok'?' ✓':' ⚠ 다시 세기') : MIDTXT[r.k], h='';
+  if(known){
+    const later=STAGES.filter(st=>!stageEnd(CALC,st) && stagePick(id,CALC,st)>0);
+    if(later.length) t+=' · '+later.map(st=>st.label).join('·')+' 뒤 다시';
+    h='계산 '+fmt(r.calc)+' = 어제 확정 '+fmt(r.parts.base)+' + 입고 '+fmt(r.parts.in)+' + 변동 '+fmt(r.parts.adj)+' − 피킹 '+fmt(r.parts.pick);
+  }
+  const again='<button type="button" class="mid-re" data-tid="'+id+'">다시 세기 (비우기)</button>';
+  if(r.k==='diff') h+='<br>'+again;
+  if(r.k==='again'||r.old) h=(r.k==='again'?'센 뒤에 입고·변동·피킹이 있었습니다.':'피킹 수량이 아직 없어, 센 뒤에 이 품목이 나갔는지 알 수 없습니다.')+'<br><button type="button" class="mid-ok" data-tid="'+id+'">이미 포함해서 셌음</button>'+again;
+  el.textContent=t; el.className='mid '+r.k; box.innerHTML=h;
+  if(card) card.classList.toggle('midt', midTarget(r));
+  saveMid(id,r);
+}
+function midBar(){
+  const el=document.getElementById('midbar'); if(!el) return;
+  if(!midOn()){ if(document.body) document.body.classList.remove('midonly'); el.innerHTML='<span class="note">계산 준비 안 됨</span>'; return; }
+  const left=midLeft(ITEMS.map(it=>midOf(it.id))), on=document.body && document.body.classList.contains('midonly');
+  el.innerHTML=STAGES.map(st=>{ const t=stageEnd(CALC,st); return '<button type="button" data-stage="'+st.key+'"'+(t?' class="on"':'')+'>'+st.label+' 끝'+(t?' ✓ '+hhmm(t):'')+'</button>'; }).join('')
+    +((left.all||on) ? '<button type="button" data-mid="only"'+(on?' class="on"':'')+'>'+(on?'전체 보기':'지금 셀 품목만')+'</button><span class="note">남은 것 '+left.left+' / '+left.all+'</span>' : '')
+    +'<span class="note">기준 '+esc(String(CALC.base.from||'').slice(5).replace('-','/'))+' 확정</span>';
+}
+function midBarSoon(){ if(midBarT) return; midBarT=setTimeout(()=>{ midBarT=0; midBar(); },50); }
+function paintMid(){ ITEMS.forEach(it=>midCard(it.id)); midBar(); status(); }
+window.midPaint=paintMid;
+// 계산 자료 읽기. 실패하면 마지막으로 읽은 값을 그대로 둔다
+async function loadCalc(){
+  const day=curDay;
+  try{
+    const r=await fetch(calcBase()+'.json'); if(!r.ok) return false;
+    const d=await r.json(); if(day!==curDay) return false;
+    CALC=(d && typeof d==='object') ? d : null; paintMid(); return true;
+  }catch(e){ return false; }
+}
+// "15:40" → 그 작업일의 시각. 새벽 6시 전은 다음 날. 모양이 틀리면 0
+function stageTime(v){
+  const m=/^\s*(\d{1,2}):?(\d{2})\s*$/.exec(String(v)); if(!m || +m[1]>23 || +m[2]>59) return 0;
+  const d=curDay.split('-').map(Number);
+  return new Date(d[0],d[1]-1,d[2]+(+m[1]<6?1:0),+m[1],+m[2]).getTime();
+}
+async function stageDone(key){
+  if(!synced){ toast('실사 입력을 아직 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요'); return; }
+  const st=STAGES.find(x=>x.key===key), day=curDay; let t=Date.now();
+  const blind=stageBlank(CALC,st);
+  const n=ITEMS.filter(it=>calc(it.id) && (blind || stagePick(it.id,CALC,st)>0)).length;
+  if(n){   // 늦게 눌러도 이미 센 것이 모두 '다시 확인'이 되지 않게 실제 끝난 시각을 받는다
+    const d=new Date(t), now=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    const v=prompt(st.label+' 피킹이 끝난 시각을 넣어 주세요.\n\n이미 센 품목이 '+n+'개 있습니다. 이 시각보다 먼저 센 품목만 다시 확인으로 바뀝니다.', now);
+    if(v===null || v===undefined) return;
+    if(String(v).trim()!==now){ t=stageTime(v); if(!t || t>Date.now()){ toast('시각을 확인하세요 (예 15:40, 지금보다 늦을 수 없음)'); return; } }
+  }
+  if(day!==curDay) return;
+  toast(await setCalc('stage',key,{by:me(),t:t}) ? st.label+' 끝으로 저장됨' : '저장하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요');
+}
+async function stageUndo(key){
+  if(!confirm(STAGES.find(x=>x.key===key).label+' 끝을 취소할까요?')) return;
+  if(!await setCalc('stage',key,null)) toast('취소하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요');
+}
+// 이미 포함해서 셌음: 확인한 시각만 남긴다 (실사 입력은 건드리지 않음)
+async function stillOk(id){
+  if(!await setCalc('ok','i'+id,{by:me(),t:Math.max(Date.now(), nz(midOf(id).movedT)+1)})) toast('저장하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요');
+}
+// 다시 세기: 자리 줄과 선작업 칸만 비운다 (1단 박스수·적재 단수는 남김)
+function recount(id){
+  const it=ITEMS.find(x=>x.id===id);
+  if(!it || !confirm(it.name+'\n\n센 수량을 비우고 처음부터 다시 셀까요?')) return;
+  migrate(id); clearTimeout(timers[id]); delete timers[id];
+  Object.keys(state[id].sp).forEach(k=>{ pendSp[id+'|'+k]=null; }); state[id].sp={};
+  KEYS.forEach(k=>{ state[id][k]=null; });
+  pend[id]=enc(id); savePend(); meta[id]={by:pend[id].by,t:pend[id].t};
+  applying=true; try{ paint(id,false); } finally{ applying=false; }
+  status(); flush();
+  setCalc('re','i'+id,{by:me(),t:Date.now()}); if(CALC && CALC.fld && CALC.fld['i'+id]) setCalc('fld','i'+id,null);
+}
+// 어느 단계에서 얼마가 달랐는지 남긴다. 마지막으로 센 사람의 휴대폰만 쓴다
+async function saveMid(id,r){
+  const m=meta[id], c=calc(id);
+  if((r.k!=='ok' && r.k!=='diff') || !m || !c || m.by!==me() || midBusy[id]) return;
+  const url=DB+'/r/'+K+'/silsa2mid/'+curDay+'/i'+id+'/'+midStage(countTime(id),CALC)+'.json', body=JSON.stringify({total:c.total,calc:r.calc,diff:r.diff,by:m.by,t:m.t});
+  if(midSent[id]===url+body) return;
+  midBusy[id]=true;
+  try{ const x=await fetch(url,{method:'PUT',body:body}); if(x.ok) midSent[id]=url+body; }catch(e){} finally{ delete midBusy[id]; }
+}
+document.getElementById('midbar').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.mid){ document.body.classList.toggle('midonly'); midBar(); return; }
+  const key=b.dataset.stage; if(!key) return;
+  if(stageEnd(CALC,STAGES.find(x=>x.key===key))) stageUndo(key); else stageDone(key);
+});
+document.getElementById('list').addEventListener('click',e=>{
+  const ok=e.target.closest('.mid-ok'); if(ok){ stillOk(Number(ok.dataset.tid)); return; }
+  const re=e.target.closest('.mid-re'); if(re) recount(Number(re.dataset.tid));
+});
 const UC=updateCard, AS=addSpot, DS=delSpot;
 function sig(id){ const s=state[id]; return JSON.stringify([s.bpl,s.layers,KEYS.map(k=>s[k]),spotList(s.sp)]); }
 function paint(id,flash){
@@ -839,7 +1024,7 @@ delSpot=function(id,key){
 };
 function queue(id){
   clearTimeout(timers[id]);
-  timers[id]=setTimeout(()=>{ delete timers[id]; migrate(id); pend[id]=enc(id); savePend(); meta[id]={by:pend[id].by,t:pend[id].t}; showBy(id); status(); flush(); },600);
+  timers[id]=setTimeout(()=>{ delete timers[id]; migrate(id); pend[id]=enc(id); savePend(); meta[id]={by:pend[id].by,t:pend[id].t}; showBy(id); status(); flush(); midFld(id); },600);
 }
 let flushing=false, again=false, rejected=0;
 // 올리기가 성공했고 같이 쓰기 줄도 열려 있으면 '연결됨'으로 되돌린다 (2026-12-09)
@@ -917,7 +1102,7 @@ function applyPatch(id,d){
 }
 function onMsg(m){
   const p=m.path.split('/').filter(Boolean);
-  if(!p.length){ const d=m.data||{}; ITEMS.forEach(it=>applyOne(it.id, d[it.id]||null, false)); return; }
+  if(!p.length){ const d=m.data||{}; synced=true; ITEMS.forEach(it=>applyOne(it.id, d[it.id]||null, false)); return; }
   if(p.length===1){ applyOne(p[0], m.data, true); return; }
   if(p.length===3 && p[1]==='sp'){ applySpot(p[0], p[2], m.data); return; }
   refetch(p[0]);
@@ -929,7 +1114,7 @@ function connect(){
     Object.keys(timers).forEach(id=>{ clearTimeout(timers[id]); delete timers[id]; if(!state[id]) return; migrate(id); pend[id]=enc(id); });
     savePend();
   }
-  curDay=dayEl.value||curDay; loadPend(); legacy={};   // 날짜 칸을 비워도 지금 날짜 유지
+  const was=curDay; curDay=dayEl.value||curDay; if(was!==curDay){ CALC=null; synced=false; } loadPend(); legacy={};   // 날짜 칸을 비워도 지금 날짜 유지
   ITEMS.forEach(it=>{ dec(it.id, null); applying=true; try{ paint(it.id,false); }catch(e){ console.error(e); } finally{ applying=false; } });   // 그리기 오류가 나도 연결은 연다
   setSt('#bbb','연결 중…'); started=Date.now(); beat=0;
   es=new EventSource(base()+'.json');
@@ -941,7 +1126,7 @@ function connect(){
   es.addEventListener('cancel',()=>{ online=false; setSt('#c62828','권한 없음 · 링크를 확인하세요'); });
   es.onopen=()=>{ online=true; beat=Date.now(); status(); flush(); };
   es.onerror=()=>{ online=false; status(); if(es && es.readyState===2){ const dead=es; setTimeout(()=>{ if(es===dead) connect(); },3000); } };
-  watchDone(); loadLoc();
+  watchDone(); loadLoc(); loadCalc();
 }
 let done=null;
 const locUrl=()=>DB+'/r/'+K+'/silsa2loc.json';
@@ -957,7 +1142,9 @@ async function loadLoc(){
 const doneBase=()=>DB+'/r/'+K+'/silsa2done/'+curDay;
 const hhmm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
 function lastEdit(){ let m=0; for(const k in meta){ if(meta[k]&&meta[k].t>m) m=meta[k].t; } return m; }
-function doneText(){ if(!done||!done.t) return ''; return lastEdit()>done.t ? ' · ⚠ 완료('+hhmm(done.t)+') 뒤 수정됨 — 실사 완료를 다시 누르세요' : ' · ✅ 완료 '+hhmm(done.t)+' '+(done.by||''); }
+// 완료한 뒤에 피킹·입고가 생겨 '다시 확인'이 된 품목이 있나 (완료할 때 이미 뺀 품목은 제외)
+const doneStale=()=>midOn() && ITEMS.some(it=>{ const r=midOf(it.id); return (r.k==='again'||r.old) && !(done.skip||[]).includes(it.name); });
+function doneText(){ if(!done||!done.t) return ''; if(doneStale()) return ' · ⚠ 완료('+hhmm(done.t)+') 뒤 다시 확인할 품목이 생김 — 세고 실사 완료를 다시 누르세요'; return lastEdit()>done.t ? ' · ⚠ 완료('+hhmm(done.t)+') 뒤 수정됨 — 실사 완료를 다시 누르세요' : ' · ✅ 완료 '+hhmm(done.t)+' '+(done.by||''); }
 // 완료 기록은 상시 연결 대신 읽어 온다 (2026-12-09): 서버가 HTTP/1.1만 받아 폰은 한 서버에 6줄까지만 연다
 async function pollDone(){
   const day=curDay;
@@ -978,16 +1165,28 @@ doneBtn.onclick=async()=>{
   const day=curDay;
   await loadLoc();   // 지난번 자리를 최신으로 읽어 두고, 더 늦은 날짜 기록은 덮지 않는다
   if(day!==curDay) return;
-  const ids=ITEMS.filter(it=>calc(it.id)); const n=ids.length, miss=ITEMS.length-n;
-  if(!n){ toast('입력된 품목이 없습니다'); return; }
+  const fresh=await loadCalc();   // 다른 휴대폰이 누른 '끝'까지 본 뒤에 완료한다
+  if(day!==curDay) return;
+  const on=midOn();
+  if(!fresh && on){ toast('피킹 단계를 새로 읽지 못해 완료하지 않았습니다. 인터넷을 확인하고 다시 눌러 주세요'); return; }
+  if(on){
+    const got=window.__ipgoLoad ? await window.__ipgoLoad() : true;
+    if(day!==curDay) return;
+    if(!got || !midIpgo()){ toast('오늘 입고를 새로 읽지 못해 완료하지 않았습니다. 인터넷을 확인하고 다시 눌러 주세요'); return; }
+  }
+  const cnt=ITEMS.filter(it=>calc(it.id)), old=cnt.filter(it=>{ const r=midOf(it.id); return r.k==='again'||r.old; }), ids=cnt.filter(it=>old.indexOf(it)<0);
+  const open=on ? STAGES.filter(st=>!stageEnd(CALC,st) && (stageBlank(CALC,st) || st.cust.some(c=>nz(CALC.pick[c].total)>0))) : [];
+  const empt=on ? ITEMS.filter(it=>!calc(it.id) && CALC.re && CALC.re['i'+it.id]) : [];
+  const n=ids.length, miss=ITEMS.length-n;
+  if(!n){ toast(old.length?'센 품목이 모두 다시 확인 상태입니다':'입력된 품목이 없습니다'); return; }
   let total=0; const items={};
   const locs={};
   ids.forEach(it=>{ const c=calc(it.id), e=enc(it.id), m=meta[it.id], list=spotsOf(it.id); total+=c.total;
     items['i'+it.id]={s:e.s,spots:doneSpots(list),total:c.total,name:it.name,by:(m&&m.by)||e.by,t:(m&&m.t)||e.t};
     const le=locEntry(it.name,day,Date.now(),list,effPlt(it.id),nz(state[it.id].bpl)>0?nz(state[it.id].bpl):8), lk=locKey(it.name);
     if(le && locReplaces(LOC[lk],day)) locs[lk]=le; });
-  if(!confirm('실사 완료로 저장할까요?\n\n입력 '+n+'품목 · 합계 '+fmt(total)+'박스'+(miss?'\n입력 안 한 품목 '+miss+'개':'')+(done&&done.t?'\n(앞서 '+hhmm(done.t)+'에 완료한 것을 새로 바꿉니다)':''))) return;
-  const info={by:(who.value.trim()||'이름없음').slice(0,10),t:Date.now(),n:n,total:total,miss:miss};
+  if(!confirm('실사 완료로 저장할까요?\n\n'+(old.length?'⚠ 다시 확인이 남아 실사에서 빠지는 품목 '+old.length+'개: '+old.map(it=>it.name).join(', ')+'\n\n':'')+(empt.length?'⚠ 비우고 아직 안 센 품목: '+empt.map(it=>it.name).join(', ')+'\n\n':'')+(open.length?'⚠ 끝을 안 누른 피킹: '+open.map(st=>st.label).join(', ')+' — 이 피킹 전에 센 품목은 구별되지 않습니다\n\n':'')+'입력 '+n+'품목 · 합계 '+fmt(total)+'박스'+(miss?'\n입력 안 한 품목 '+miss+'개':'')+(done&&done.t?'\n(앞서 '+hhmm(done.t)+'에 완료한 것을 새로 바꿉니다)':''))) return;
+  const info={by:(who.value.trim()||'이름없음').slice(0,10),t:Date.now(),n:n,total:total,miss:miss}; if(old.length) info.skip=old.map(it=>it.name);
   try{
     const r=await fetch(doneBase()+'.json',{method:'PUT',body:JSON.stringify({info:info,items:items})});
     if(!r.ok) throw new Error(r.status);
@@ -1025,9 +1224,9 @@ async function watchNew(){
 }
 dayEl.addEventListener('change',()=>{ if(dayEl.value) connect(); });
 window.addEventListener('online',()=>flush());
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ commitAllPending(); flush(); return; } if(!document.hidden){ if(!es || es.readyState===2) connect(); else { flush(); pollDone(); watchNew(); } } });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ commitAllPending(); flush(); return; } if(!document.hidden){ if(!es || es.readyState===2) connect(); else { flush(); pollDone(); watchNew(); loadCalc(); } } });
 setInterval(()=>{ if(pendN()) flush(); },15000);
-setInterval(()=>{ pollDone(); watchNew(); },30000);
+setInterval(()=>{ pollDone(); watchNew(); loadCalc(); },30000);
 // 끊긴 줄 찾기 (2026-12-09): 서버는 소식이 없어도 keep-alive를 보낸다. 100초 넘게 아무 소식이 없으면 다시 연결.
 // 20초 넘게 '연결 중'이면 폰의 연결 줄(한 서버 6줄)이 다른 탭에 막혀 있을 가능성이 크다.
 setInterval(()=>{
@@ -1059,15 +1258,19 @@ watchNew();
   }
   function load(){
     var day=dayEl.value;
-    fetch(DB+'/r/'+K+'/ipgo/'+day+'.json').then(function(r){return r.json();}).then(function(d){
+    return fetch(DB+'/r/'+K+'/ipgo/'+day+'.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(d){
       if(day!==dayEl.value) return;
       sums={};
+      // 중간 실사 계산이 같은 기록을 쓴다 (두 번 읽지 않음)
+      window.__ipgo={day:day, list:Object.keys(d||{}).map(function(k){ return d[k]; }).filter(function(r){ return r&&r.item!=null&&r.total>0; }).map(function(r){ return {item:r.item,total:Number(r.total),t:r.t,xt:r.x?(r.x.t||1):null}; })};
+      if(window.midPaint) window.midPaint();
       Object.keys(d||{}).forEach(function(k){ var r=d[k]; if(!r||r.x||r.item==null||!(r.total>0)) return; sums[r.item]=(sums[r.item]||0)+Number(r.total); });
-      paint();
-    }).catch(function(){});
+      paint(); return true;
+    }).catch(function(){ return false; });
   }
+  window.__ipgoLoad=load;
   // 상시 연결 대신 30초마다 읽는다 (2026-12-09): 폰은 한 서버에 6줄까지만 연다
-  function connect(){ sums={}; paint(); load(); }
+  function connect(){ sums={}; window.__ipgo=null; paint(); load(); }
   dayEl.addEventListener('change',function(){ if(dayEl.value) connect(); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) load(); });
   setInterval(paint,3000);
@@ -1102,4 +1305,4 @@ watchNew();
 </script>
 </body>
 </html>
-<!-- v2026-12-11a -->
+<!-- v2026-12-12a -->
