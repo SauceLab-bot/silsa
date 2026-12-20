@@ -28,7 +28,7 @@ main{padding:12px 16px 80px;max-width:760px;margin:0 auto}
 .tools button{flex:1;padding:10px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:14px;font-weight:600}
 .tools #go{background:#16181d;color:#fff;border-color:#16181d;flex:1.4}
 .c{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;break-inside:avoid}
-.c.done{opacity:.4}
+.c.done .band,.c.done .w,.c.done .nm b{opacity:.4}.c.done{background:#e6f2e9}
 .ch{display:flex;align-items:stretch;cursor:pointer}
 .band{width:64px;flex:none;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;line-height:1.2}
 .nm{flex:1;padding:10px 12px;min-width:0}
@@ -92,6 +92,12 @@ main{padding:12px 16px 80px;max-width:760px;margin:0 auto}
 #rc{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;margin-bottom:10px;font-size:15px;line-height:1.5;cursor:pointer}#rc small{display:block;font-size:12px;color:var(--sub)}#rc i{font-style:normal;color:#b02a1a}#rc.yes{background:#fff4d6;border:2px solid #e0a100}#rc.yes b{font-size:17px}#rc.no{border-color:#e0a100}
 .rcl{background:#ffd75e;color:#16181d;font-weight:800;font-size:15px;padding:7px 12px}.rcl[hidden]{display:none}#mode.g #mr{font-size:14px;padding:4px 12px}
 .r.g .n u{display:block;width:max-content;text-decoration:none;background:#ffd75e;color:#16181d;font-size:13px;line-height:1.2;padding:1px 6px;border-radius:5px}
+#rev{position:absolute;inset:0;display:none;flex-direction:column;background:#fff;color:#16181d}#mode.rev #rev{display:flex}#mode.rev #fin{display:none}
+#rh{background:#1b7f3b;color:#fff;padding:10px 14px}#rh .a{display:flex;justify-content:space-between;font-size:14px;font-weight:700}#rh .b{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#rh .b b{font-size:38px;font-weight:900;line-height:1.15}#rh .b .q{font-size:46px;white-space:nowrap}#rh small{font-size:18px;margin-left:2px}#rh .s{font-size:18px;font-weight:800}
+#rl{flex:1;overflow:auto;display:flex;flex-direction:column}.v{flex:1 1 0;min-height:38px;max-height:74px;display:flex;align-items:center;gap:8px;padding:2px 14px 2px 8px;border-bottom:1px solid var(--line);border-left:8px solid transparent}
+.v .n{flex:1;font-size:19px;font-weight:700}.v .n u{display:block;width:max-content;text-decoration:none;background:#ffd75e;font-size:12px;line-height:1.2;padding:0 6px;border-radius:5px}.v .p{font-size:19px;font-weight:700;color:var(--sub);white-space:nowrap}.v b{min-width:58px;text-align:right;font-size:30px;font-weight:900}
+.v.t-dw{border-left-color:#0b5cad}.v.t-wn{border-left-color:#1b7f3b;background:#f0f8f2}.v.t-yo{border-left-color:#d6336c;background:#fff2f6}
+#rb{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--line)}#rb button{flex:1;padding:13px 4px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#16181d;font-size:16px;font-weight:800}#rb #r3{flex:2;background:#16181d;color:#fff}
 .chips.jo{flex-wrap:wrap}
 /* 조별: 품목이 많아도 한 화면에 다 들어오게 줄 높이를 나눠 갖는다 */
 #mode.g #mh{padding:8px 12px}#mode.g #mh .v{display:none}#mode.g #mh .cn{font-size:32px;margin-top:4px}#mode.g #mh .pg{font-size:14px;margin-top:0}#mode.g #mh .bar{margin-top:5px}
@@ -102,7 +108,6 @@ main{padding:12px 16px 80px;max-width:760px;margin:0 auto}
 .r.g .n{font-size:20px}.r.g .n i{font-size:11px;font-style:normal;color:#0b5cad;margin-left:6px}.r.g .t{flex:none;font-size:15px;font-weight:700;color:var(--sub)}
 .pt{flex:none;align-self:stretch;min-width:68px;padding:0 8px;border:2.5px solid #16181d;border-radius:10px;background:#fff;color:#16181d;font-size:27px;line-height:1;font-weight:900}
 .pt.on{background:#1b7f3b;border-color:#1b7f3b;color:#fff}.r.g.ok{opacity:.55;background:#2a2d33}.r.g.ok .pt{background:#16181d;border-color:#000;color:#c9ced6}
-#fg{font-size:30px;font-weight:800;margin-bottom:10px}#fg b{display:block;font-size:72px;font-weight:900;line-height:1.1;word-break:keep-all}
 .bxs{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:10px 12px}.bxs summary{font-weight:700}.bxs select,.bxs input{width:100%;min-width:0;padding:10px 8px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:8px}.bxs button{padding:10px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:700;flex:none;margin-top:8px}
 .kr{display:flex;gap:8px;align-items:center}.kr b{margin-left:auto}.kr span{flex:1}.kr select{flex:1}#bad{border:1px solid #f5c6bd;border-radius:10px;margin-bottom:10px}
 @media print{
@@ -144,7 +149,8 @@ main{padding:12px 16px 80px;max-width:760px;margin:0 auto}
  <div id="mw" hidden></div>
  <div id="ml"></div>
  <div id="mf"><button id="mprev">◀ 이전 센터</button><button id="mnext">다음 센터 ▶</button></div>
- <div id="fin"><div class="f1">✔</div><div id="fg" hidden></div><div class="f2" id="f2"></div><div class="f3" id="f3"></div></div>
+ <div id="fin"><div class="f1">✔</div><div class="f2" id="f2"></div><div class="f3" id="f3"></div></div>
+ <div id="rev"><div id="rh"></div><div id="rl"></div><div id="rb"><button id="r1">목록</button><button id="r2">고치기</button><button id="r3">다음 센터 ▶</button></div></div>
 </div>
 <div id="scan"><div class="t"><small>이 품목의 상자 바코드를 찍으세요</small><b id="swant"></b></div><div class="vw"><video id="sv" playsinline muted></video><div class="ln"></div></div><div id="smsg"></div><div class="bt"><button id="sx">취소</button><button id="sskip">바코드 없이 체크</button></div></div>
 <script>
@@ -301,10 +307,17 @@ function draw(){
      ${warns(g).map(x=>`<div class="w">⚠ ${esc(x)}</div>`).join('')}
      <div class="items">${J.map(j=>g.items[j]).map(it=>`<div class="it"><i></i><span class="n">${esc(it.n)}<small>${esc(it.b)}${it.e?' · '+esc(it.e):''}${it.miss?' · 미출 '+it.miss:''}${it.rq?' · 인수증 '+it.rq+' 포함':''}</small></span><span class="b">${it.parts?esc(it.parts.map(p=>p[1]).join(''))+(it.parts.length>1||it.parts[0][0]==='d'?` <small>(${it.q})</small>`:''):it.q}</span></div>`).join('')}</div></div>`}).join('');
 }
+// 검수: 이 센터에서 내가(이 조가) 담은 것만 한 장으로
+let revAll=false;
+function rev(all){const g=G[cur],L=its(g).map(j=>g.items[j]),P=L.flatMap(i=>i.parts),n=t=>P.filter(p=>p[0]===t).reduce((a,p)=>a+(t==='n'?p[2]:parseInt(p[1])),0),pl=n('p'),d=n('d'),l=n('n');revAll=all;
+  const v=vis(),left=v.filter(i=>!isDone(G[i],st())).length;
+  $('#rh').innerHTML=`<div class="a"><span>✔ 검수 · ${esc(jo)}</span><span>${left?'남은 센터 '+left:'모두 끝'}</span></div><div class="b"><b>${esc(plain(g.c))}${g.c.includes('★')?' ★':''}</b><b class="q">${gt(g)}<small>박스</small></b></div><div class="s">${[pl&&pl+' PLT',d&&d+'단',l&&'낱 '+l].filter(Boolean).join(' + ')} · ${L.length}품목</div>`;
+  $('#rl').innerHTML=L.map(i=>`<div class="v ${tone(i.n)}"><span class="n">${esc(short(i.n))}${i.rq?`<u>인수증 ${i.rq} 포함</u>`:''}</span><span class="p">${i.parts.length>1||i.parts[0][0]!=='n'?esc(i.parts.map(p=>p[1]).join(' ')):''}</span><b>${i.q}</b></div>`).join('');
+  $('#mode').classList.add('fin','rev');$('#rl').scrollTop=0}
 // 한 센터씩 보는 화면
-function openC(i){cur=i;clearTimeout(timer);$('#mode').classList.remove('fin');$('#mode').classList.add('on');renderC();$('#ml').scrollTop=0;
+function openC(i){cur=i;clearTimeout(timer);$('#mode').classList.remove('fin','rev');$('#mode').classList.add('on');renderC();$('#ml').scrollTop=0;if(gm&&isDone(G[i],st()))rev(true);
   if(navigator.wakeLock&&!wl)navigator.wakeLock.request('screen').then(x=>{wl=x;x.addEventListener('release',()=>wl=null)}).catch(()=>{})}
-function closeC(){closeScan();clearTimeout(timer);$('#mode').classList.remove('on','fin');cur=-1;if(wl){wl.release();wl=null}draw()}
+function closeC(){closeScan();clearTimeout(timer);$('#mode').classList.remove('on','fin','rev');cur=-1;if(wl){wl.release();wl=null}draw()}
 function renderC(){const g=G[cur],s=st(),v=vis(),pos=v.indexOf(cur);$('#mode').classList.toggle('g',!!gm);
   $('#mh').style.background=COLOR[g.v]||'#222'; $('#mv').textContent=g.v+(gm?' · '+(jo||'전체'):''); $('#mc').textContent=plain(g.c)+(g.c.includes('★')?' ★':'');
   $('#mpos').textContent=(pos>=0?(pos+1)+' / '+v.length+' 센터':'');
@@ -346,10 +359,13 @@ $('#ml').onclick=e=>{const r=e.target.closest('.r');if(!r||$('#mode').classList.
   if(scanOn&&!st()[K(g,j)+p]&&canScan(it)&&!PT(it).some(x=>st()[K(g,j)+x[0]]))openScan(j,p);else tog(j,undefined,p)};
 function tog(j,on,p){const g=G[cur],k=K(g,j)+(p||''),s=st(),r=$('#ml .r[data-j="'+j+'"]');
   if(on===undefined?s[k]:!on)delete s[k];else s[k]=1;sv(s);if(r){r.classList.toggle('ok',okI(g,j,s));const b=p&&r.querySelector('.pt[data-p="'+p+'"]');if(b)b.classList.toggle('on',!!s[k])}prog();
-  if(s[k]&&isDone(g,s)){const n=nextOf(cur,1,true);$('#f2').textContent=g.v+' '+plain(g.c)+' 완료';$('#fg').hidden=!gm;if(gm){const L=its(g).map(x=>g.items[x]);$('#fg').innerHTML=`<b>${esc(plain(g.c))}</b>${esc(jo||'전체')} · ${jo==='만재'?L.reduce((a,i)=>a+parseInt(i.parts[0][1]),0)+' PLT':L.filter(i=>i.jo!=='만재').reduce((a,i)=>a+i.q,0)+'박스'}`}
-    if(gm&&rq(g))$('#fg').innerHTML+=`<br>📄 ${esc(rcLine(g,[]).slice(3))}`;
-    $('#f3').textContent=n>=0?'다음: '+G[n].v+' '+plain(G[n].c):'보이는 센터를 모두 끝냈습니다';$('#mode').classList.add('fin');
-    if(gm)$('#f3').textContent+=' (누르면 넘어감)';else timer=setTimeout(()=>{n>=0?openC(n):closeC()},1300)}}
+  if(s[k]&&isDone(g,s)){if(gm){rev(false);return}
+    const n=nextOf(cur,1,true);$('#f2').textContent=g.v+' '+plain(g.c)+' 완료';
+    $('#f3').textContent=n>=0?'다음: '+G[n].v+' '+plain(G[n].c):'보이는 센터를 모두 끝냈습니다';$('#mode').classList.add('fin');timer=setTimeout(()=>{n>=0?openC(n):closeC()},1300)}}
+$('#r1').onclick=closeC;
+$('#r2').onclick=()=>$('#mode').classList.remove('fin','rev');
+// 방금 끝냈으면 안 끝난 다음 센터로, 목록에서 검수하러 들어왔으면 순서대로 다음 센터로
+$('#r3').onclick=()=>{const n=nextOf(cur,1,!revAll);n>=0?openC(n):closeC()};
 $('#fin').onclick=()=>{clearTimeout(timer);const s=st(),n=nextOf(cur,1,true);n>=0?openC(n):closeC()};
 $('#mx').onclick=closeC;
 $('#mprev').onclick=()=>{const n=nextOf(cur,-1,false);if(n>=0)openC(n)};
@@ -380,6 +396,6 @@ $('#p1').onclick=()=>{document.body.classList.remove('each');print()};
 $('#p2').onclick=()=>{document.body.classList.add('each');print()};
 $('#re').onclick=()=>{$('#app').hidden=true;$('#pick').hidden=false;$('#f').value=''};
 </script>
-<!-- v2026-12-20h -->
+<!-- v2026-12-20j -->
 </body>
 </html>
