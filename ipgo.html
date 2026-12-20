@@ -55,11 +55,26 @@ td.r,th.r{text-align:right}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#323232;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;display:none;max-width:90%;z-index:30}
 #view{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;z-index:40;align-items:center;justify-content:center}
 #view img{max-width:100%;max-height:100%}
+#say{width:100%;font-size:18px;line-height:1.5;padding:10px;border:2px solid var(--main);border-radius:8px;min-height:96px;resize:vertical;font-family:inherit}
+#vrow .btn{margin-top:8px;background:var(--main)}
+.vr{border:1px solid var(--line);border-left:6px solid var(--ok);border-radius:8px;padding:10px;margin-top:10px}
+.vr.bad{border-left-color:var(--bad);background:#fff5f5}
+.vr .h{display:flex;gap:8px;align-items:center}.vr select{flex:1;min-width:0;font-size:17px;font-weight:700;padding:9px 6px;border:1px solid #bdbdbd;border-radius:8px;background:#fff;color:var(--ink)}
+.vr .del{flex:none;width:44px;height:44px;border:1px solid #bdbdbd;border-radius:8px;background:#fff;font-size:18px;color:var(--sub)}
+.vr .g{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:8px}.vr .g.s4{grid-template-columns:1fr 1fr 1fr 1.3fr}.vr input{padding:9px 6px!important;font-size:18px!important;font-weight:700;text-align:center}
+.vr .t{text-align:right;font-size:14px;color:var(--sub);margin-top:6px}.vr .t b{font-size:21px;color:var(--ink)}
+.vr .er{color:var(--bad);font-size:14px;font-weight:700;margin-top:6px}.vr .okb{display:block;width:100%;margin-top:8px;padding:11px;border:2px solid var(--bad);border-radius:8px;background:#fff;color:var(--bad);font-size:15px;font-weight:700}
+#vsum{font-size:17px;font-weight:700;text-align:center;margin-top:12px}#vsum .no{display:block;color:var(--bad);font-size:14px}
+#vsave{margin-top:8px}
+body.prep main>section:not(#prep),body.prep header .row,body.prep #live{display:none}body:not(.prep) #prep{display:none}body.prep main{padding:10px 8px 40px}
+#prep{padding:10px 8px}#ptabs{display:flex;gap:8px;margin-bottom:10px}#ptabs button{flex:1;padding:12px 4px;font-size:16px;font-weight:700;border:1px solid #bdbdbd;border-radius:8px;background:#fff;color:var(--ink)}#ptabs .on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#prep h3{font-size:16px;margin:16px 0 6px;line-height:1.35}#prep table{table-layout:fixed}#prep th{font-size:13px;text-align:center;background:#f0f0f0;padding:6px 2px}#prep td{text-align:center;padding:8px 1px;font-size:24px;font-weight:800;line-height:1.25;white-space:nowrap}#prep th:first-child,#prep td:first-child{text-align:left;width:25%}#prep td:first-child{font-size:15px;white-space:normal;word-break:keep-all}#prep td small{display:block;font-size:12px;font-weight:400;color:var(--sub)}
+#prep td i{font-style:normal;font-size:14px;font-weight:700;color:#c25700;margin-left:1px}#prep td em{font-style:normal;font-size:12px;font-weight:700;color:var(--sub);margin-right:3px}#prep td .z{color:#bdbdbd;font-weight:400}#prep td div{display:block}#prep .m{font-size:13px;color:var(--sub);line-height:1.5;margin-top:8px}
 </style>
 </head>
 <body>
 <header>
-  <nav class="appnav" style="display:flex;gap:6px;margin:0 0 8px"><a href="silsa-share.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">실사</a><span style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:#fff;color:#16181d;">입고</span><a href="picking.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">피킹지</a></nav>
+  <nav class="appnav" style="display:flex;gap:6px;margin:0 0 8px"><a href="silsa-share.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">실사</a><a href="#" id="navI" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:#fff;color:#16181d;">입고</a><a href="picking.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">피킹지</a><a href="#" id="navP" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">선작업</a></nav>
   <h1>대선 입고 등록</h1>
   <div class="row">
     <input type="date" id="day">
@@ -68,6 +83,15 @@ td.r,th.r{text-align:right}
   <div id="live"><span class="ld"></span><span class="lt">연결 중…</span></div>
 </header>
 <main>
+<section id="prep"><div id="ptabs"></div><div id="pbody"></div></section>
+<section id="voice">
+  <h2>🎤 말로 한꺼번에 적기</h2>
+  <textarea id="say" placeholder="예) 라떼 한 차 27년 12월 8일, 바닐라라떼 한 차, 블랙 7파렛트 낱박스 12개"></textarea>
+  <div class="hint" style="margin:4px 0 0">칸을 누르고 자판의 마이크로 말씀하세요. 한 차 = 14파렛트 (1400 5종 · 납작복숭아 · 쿨망고 · 쿨스위티자몽 · 자몽청포도)</div>
+  <div id="vrow"><button type="button" class="btn" id="vgo">표로 정리하기</button></div>
+  <div id="vlist"></div><div id="vsum"></div>
+  <button type="button" class="btn" id="vsave" hidden>모두 저장</button>
+</section>
 <section id="form">
   <h2>입고 한 건 적기</h2>
   <div id="picked"><button type="button" id="repick">바꾸기</button><span id="pickedName"></span></div>
@@ -108,11 +132,105 @@ td.r,th.r{text-align:right}
   <div id="recs"><div class="m" style="color:#757575;font-size:13px">아직 없습니다</div></div>
 </section>
 </main>
+<input type="file" id="file3" accept="image/*" multiple style="display:none">
 <div id="toast"></div>
 <div id="view"><img alt="입고 사진"></div>
 <script>
-const ITEMS = [{"id": 0, "vendor": "동원", "name": "테이크얼라이브-쿨망고(제로)500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8801155740061"}, {"id": 1, "vendor": "동원", "name": "테이크얼라이브-쿨스위티자몽(제로)500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8801155740054"}, {"id": 2, "vendor": "동원", "name": "덴마크드링킹-레몬500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8801155745707"}, {"id": 3, "vendor": "동원", "name": "덴마크드링킹-자몽청포도500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8801155745691"}, {"id": 4, "vendor": "동원", "name": "요아정-리치500ml", "plt": 78, "bpl0": 13, "lay0": 6, "bar": "8801155744700"}, {"id": 5, "vendor": "동원", "name": "요아정-피치500ml", "plt": 78, "bpl0": 13, "lay0": 6, "bar": "8801155744717"}, {"id": 6, "vendor": "동원", "name": "카멜마일드라떼(450ml*24)", "plt": 80, "bpl0": null, "lay0": null, "bar": "04043"}, {"id": 7, "vendor": "원웨이브", "name": "1400라떼500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970032"}, {"id": 8, "vendor": "원웨이브", "name": "1400블랙커피500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970025"}, {"id": 9, "vendor": "원웨이브", "name": "1400바닐라라떼500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970162"}, {"id": 10, "vendor": "원웨이브", "name": "1400커피디카페인블랙500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970063"}, {"id": 11, "vendor": "원웨이브", "name": "1400헤이즐넛블랙커피500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970049"}, {"id": 12, "vendor": "원웨이브", "name": "1200납작복숭아아이스티500ml", "plt": 54, "bpl0": 9, "lay0": 6, "bar": "8800249970131"}, {"id": 13, "vendor": "원웨이브", "name": "1200레몬아이스티500ml", "plt": 54, "bpl0": 9, "lay0": 6, "bar": "8800249970148"}, {"id": 14, "vendor": "원웨이브", "name": "1200샤인머스캣 아이스티500ml", "plt": 54, "bpl0": 9, "lay0": 6, "bar": "8800249970155"}, {"id": 15, "vendor": "원웨이브", "name": "알파CD레몬 500ML", "plt": 48, "bpl0": null, "lay0": null, "bar": "05905"}, {"id": 16, "vendor": "원웨이브", "name": "매일한끼스윗콘(3*10)", "plt": 84, "bpl0": null, "lay0": null, "bar": "06309"}, {"id": 17, "vendor": "원웨이브", "name": "유미의세포들 세포깡70g", "plt": 42, "bpl0": null, "lay0": null, "bar": "06405"}, {"id": 18, "vendor": "위닝", "name": "공차-피치우롱티500ml", "plt": 63, "bpl0": 9, "lay0": 7, "bar": "8800295821005"}, {"id": 19, "vendor": "위닝", "name": "공차-레몬자스민티500ml", "plt": 63, "bpl0": 9, "lay0": 7, "bar": "8800295821012"}, {"id": 20, "vendor": "위닝", "name": "페를레디솔레-레몬스파클링500ml", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "8800295820985"}, {"id": 21, "vendor": "위닝", "name": "페를레디솔레-블루베리스파클링500ml", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "8800295820992"}, {"id": 22, "vendor": "위닝", "name": "페를레디솔레 레몬캔디150G", "plt": 117, "bpl0": 13, "lay0": 9, "bar": "8010746119753"}, {"id": 23, "vendor": "위닝", "name": "프라임-블루라즈베리500ml", "plt": 56, "bpl0": 8, "lay0": 7, "bar": ""}, {"id": 24, "vendor": "위닝", "name": "프라임-스트로베리워터멜론500ml", "plt": 56, "bpl0": 8, "lay0": 7, "bar": "8885021430249"}, {"id": 25, "vendor": "위닝", "name": "프라임-키위베리향(MLB한정판)500ml", "plt": 56, "bpl0": 8, "lay0": 7, "bar": "8885021430973"}, {"id": 26, "vendor": "위닝", "name": "프라임 하이드레이션 아이스팝(12입)", "plt": 60, "bpl0": null, "lay0": null, "bar": ""}, {"id": 61, "vendor": "위닝", "name": "옥수수밀크", "plt": 231, "bpl0": 21, "lay0": 11, "bar": "05803"}, {"id": 62, "vendor": "위닝", "name": "남쏨타이오렌지", "plt": 240, "bpl0": 24, "lay0": 10, "bar": "07015"}, {"id": 63, "vendor": "위닝", "name": "땡모반수박주스", "plt": 250, "bpl0": 25, "lay0": 10, "bar": "07016"}, {"id": 27, "vendor": "에스엠이지", "name": "대만여주차590ml", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "06388"}, {"id": 28, "vendor": "에스엠이지", "name": "브레드노래나오는캔디12G", "plt": 32, "bpl0": null, "lay0": null, "bar": "05778"}, {"id": 29, "vendor": "에스엠이지", "name": "메이플스토리 노래나오는캔디12g", "plt": 32, "bpl0": null, "lay0": null, "bar": "06525"}, {"id": 30, "vendor": "에스엠이지", "name": "씨케이 스트롱브렌드500g", "plt": 160, "bpl0": null, "lay0": null, "bar": "05961"}, {"id": 31, "vendor": "에스엠이지", "name": "어라운지 브라운 너티500g(10입)", "plt": 60, "bpl0": null, "lay0": null, "bar": "05962"}, {"id": 32, "vendor": "에스엠이지", "name": "터키힐메이플크림쿠키200g", "plt": 60, "bpl0": null, "lay0": null, "bar": "06448"}, {"id": 33, "vendor": "에스엠이지", "name": "유니콘 폼 마쉬멜로42g", "plt": 114, "bpl0": null, "lay0": null, "bar": "06586"}, {"id": 34, "vendor": "에스엠이지", "name": "스위티 하트 마쉬멜로45g", "plt": 114, "bpl0": null, "lay0": null, "bar": "06587"}, {"id": 35, "vendor": "에스엠이지", "name": "비이)킨더카드2p", "plt": 384, "bpl0": null, "lay0": null, "bar": "05843"}, {"id": 36, "vendor": "에스엠이지", "name": "리퀴드데스-마운틴스파클링워터355ml", "plt": 100, "bpl0": null, "lay0": null, "bar": ""}, {"id": 37, "vendor": "에스엠이지", "name": "리퀴드데스-세버드라임스파클링워터355ml", "plt": 100, "bpl0": null, "lay0": null, "bar": ""}, {"id": 38, "vendor": "에스엠이지", "name": "리퀴드데스-루트비어향스파클링워터355ml", "plt": 100, "bpl0": null, "lay0": null, "bar": ""}, {"id": 39, "vendor": "에스엠이지", "name": "리퀴드데스-킬러콜라향스파클링워터355ml", "plt": 100, "bpl0": null, "lay0": null, "bar": ""}, {"id": 40, "vendor": "영풍", "name": "요뽀끼 치즈컵떡볶이120g", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "02168"}, {"id": 41, "vendor": "영풍", "name": "요뽀끼 짜장컵떡볶이120g", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "02987"}, {"id": 42, "vendor": "영풍", "name": "요뽀끼 매콤달콤컵떡볶이140g", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "04978"}, {"id": 43, "vendor": "셀피알", "name": "방수밴드", "plt": 40, "bpl0": null, "lay0": null, "bar": "02581"}, {"id": 44, "vendor": "셀피알", "name": "방수우의(블랙)", "plt": 30, "bpl0": null, "lay0": null, "bar": "02826"}, {"id": 45, "vendor": "셀피알", "name": "개뻬로(닭고기&치즈껌)", "plt": 54, "bpl0": null, "lay0": null, "bar": "04965"}, {"id": 47, "vendor": "셀피알", "name": "개뻬로(오리고기&치즈껌)", "plt": null, "bpl0": null, "lay0": null, "bar": "04966"}, {"id": 46, "vendor": "셀피알", "name": "초박형 콘돔", "plt": 32, "bpl0": null, "lay0": null, "bar": "03509"}, {"id": 48, "vendor": "한울", "name": "소담미고구마바23g*10", "plt": 30, "bpl0": null, "lay0": null, "bar": "05934"}, {"id": 49, "vendor": "한울", "name": "소담미단호박바23g*10", "plt": 30, "bpl0": null, "lay0": null, "bar": "05935"}, {"id": 50, "vendor": "한울", "name": "촉촉한꿀고구마말랭이60g", "plt": 56, "bpl0": 8, "lay0": 7, "bar": "05936"}, {"id": 51, "vendor": "한울", "name": "(Yellow)쫀득한고구마스틱60g", "plt": 100, "bpl0": 10, "lay0": 10, "bar": "05901"}, {"id": 52, "vendor": "한울", "name": "이집트골든데이츠", "plt": 40, "bpl0": null, "lay0": null, "bar": "05902"}, {"id": 53, "vendor": "에프투에스", "name": "크리켓라이터미니(10*50)", "plt": 48, "bpl0": null, "lay0": null, "bar": "05814"}, {"id": 54, "vendor": "에프투에스", "name": "크리켓라이터퓨전(10g*50)", "plt": 48, "bpl0": null, "lay0": null, "bar": "05819"}, {"id": 55, "vendor": "칠갑", "name": "매운맛해물수제비", "plt": 42, "bpl0": null, "lay0": null, "bar": "02367"}, {"id": 56, "vendor": "예스미미", "name": "라면조리기 미미네 매콤라볶이290g", "plt": 30, "bpl0": null, "lay0": null, "bar": "06445"}, {"id": 57, "vendor": "성지", "name": "황금가 찹쌀누룽지700g", "plt": 48, "bpl0": null, "lay0": null, "bar": "06627"}, {"id": 58, "vendor": "에스앤제이", "name": "군옥수수", "plt": null, "bpl0": null, "lay0": null, "bar": ""}, {"id": 59, "vendor": "에스앤제이", "name": "노랑옥수수", "plt": null, "bpl0": null, "lay0": null, "bar": ""}, {"id": 60, "vendor": "에스앤제이", "name": "순수고구마(노랑)130g", "plt": null, "bpl0": null, "lay0": null, "bar": ""}, {"id": 64, "vendor": "에스엠이지", "name": "대파크래커", "plt": 40, "bpl0": null, "lay0": null, "bar": "06840"}, {"id": 65, "vendor": "에스엠이지", "name": "네슬레크런치밀크70g", "plt": 30, "bpl0": null, "lay0": null, "bar": "06961"}, {"id": 66, "vendor": "에스엠이지", "name": "닭다리모양초콜릿", "plt": 30, "bpl0": null, "lay0": null, "bar": "06836"}, {"id": 67, "vendor": "에스엠이지", "name": "어라운지 콜롬비아 디카페인", "plt": 32, "bpl0": null, "lay0": null, "bar": "06999"}, {"id": 68, "vendor": "에프투에스", "name": "001소프트", "plt": null, "bpl0": null, "lay0": null, "bar": "8809683300788"}, {"id": 69, "vendor": "에프투에스", "name": "002소프트오리지날", "plt": null, "bpl0": null, "lay0": null, "bar": "8809683300795"}, {"id": 70, "vendor": "칠갑", "name": "메밀면", "plt": 112, "bpl0": null, "lay0": null, "bar": "05391"}];
+const ITEMS = [{"id": 0, "vendor": "동원", "name": "테이크얼라이브-쿨망고(제로)500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8801155740061"}, {"id": 1, "vendor": "동원", "name": "테이크얼라이브-쿨스위티자몽(제로)500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8801155740054"}, {"id": 2, "vendor": "동원", "name": "덴마크드링킹-레몬500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8801155745707"}, {"id": 3, "vendor": "동원", "name": "덴마크드링킹-자몽청포도500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8801155745691"}, {"id": 4, "vendor": "동원", "name": "요아정-리치500ml", "plt": 78, "bpl0": 13, "lay0": 6, "bar": "8801155744700"}, {"id": 5, "vendor": "동원", "name": "요아정-피치500ml", "plt": 78, "bpl0": 13, "lay0": 6, "bar": "8801155744717"}, {"id": 6, "vendor": "동원", "name": "카멜마일드라떼(450ml*24)", "plt": 80, "bpl0": null, "lay0": null, "bar": "04043"}, {"id": 7, "vendor": "원웨이브", "name": "1400라떼500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970032"}, {"id": 8, "vendor": "원웨이브", "name": "1400블랙커피500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970025"}, {"id": 9, "vendor": "원웨이브", "name": "1400바닐라라떼500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970162"}, {"id": 10, "vendor": "원웨이브", "name": "1400커피디카페인블랙500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970063"}, {"id": 11, "vendor": "원웨이브", "name": "1400헤이즐넛블랙커피500ml", "plt": 64, "bpl0": 8, "lay0": 8, "bar": "8800249970049"}, {"id": 12, "vendor": "원웨이브", "name": "1200납작복숭아아이스티500ml", "plt": 54, "bpl0": 9, "lay0": 6, "bar": "8800249970131"}, {"id": 13, "vendor": "원웨이브", "name": "1200레몬아이스티500ml", "plt": 54, "bpl0": 9, "lay0": 6, "bar": "8800249970148"}, {"id": 14, "vendor": "원웨이브", "name": "1200샤인머스캣 아이스티500ml", "plt": 54, "bpl0": 9, "lay0": 6, "bar": "8800249970155"}, {"id": 15, "vendor": "원웨이브", "name": "알파CD레몬 500ML", "plt": 48, "bpl0": null, "lay0": null, "bar": "05905"}, {"id": 16, "vendor": "원웨이브", "name": "매일한끼스윗콘(3*10)", "plt": 84, "bpl0": null, "lay0": null, "bar": "06309"}, {"id": 17, "vendor": "원웨이브", "name": "유미의세포들 세포깡70g", "plt": 42, "bpl0": null, "lay0": null, "bar": "06405"}, {"id": 18, "vendor": "위닝", "name": "공차-피치우롱티500ml", "plt": 63, "bpl0": 9, "lay0": 7, "bar": "8800295821005"}, {"id": 19, "vendor": "위닝", "name": "공차-레몬자스민티500ml", "plt": 63, "bpl0": 9, "lay0": 7, "bar": "8800295821012"}, {"id": 20, "vendor": "위닝", "name": "페를레디솔레-레몬스파클링500ml", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "8800295820985"}, {"id": 21, "vendor": "위닝", "name": "페를레디솔레-블루베리스파클링500ml", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "8800295820992"}, {"id": 22, "vendor": "위닝", "name": "페를레디솔레 레몬캔디150G", "plt": 117, "bpl0": 13, "lay0": 9, "bar": "8010746119753"}, {"id": 23, "vendor": "위닝", "name": "프라임-블루라즈베리500ml", "plt": 56, "bpl0": 8, "lay0": 7, "bar": ""}, {"id": 24, "vendor": "위닝", "name": "프라임-스트로베리워터멜론500ml", "plt": 56, "bpl0": 8, "lay0": 7, "bar": "8885021430249"}, {"id": 25, "vendor": "위닝", "name": "프라임-키위베리향(MLB한정판)500ml", "plt": 56, "bpl0": 8, "lay0": 7, "bar": "8885021430973"}, {"id": 26, "vendor": "위닝", "name": "프라임 하이드레이션 아이스팝(12입)", "plt": 60, "bpl0": null, "lay0": null, "bar": ""}, {"id": 61, "vendor": "위닝", "name": "옥수수밀크", "plt": 231, "bpl0": 21, "lay0": 11, "bar": "05803"}, {"id": 62, "vendor": "위닝", "name": "남쏨타이오렌지", "plt": 240, "bpl0": 24, "lay0": 10, "bar": "07015"}, {"id": 63, "vendor": "위닝", "name": "땡모반수박주스", "plt": 250, "bpl0": 25, "lay0": 10, "bar": "07016"}, {"id": 27, "vendor": "에스엠이지", "name": "대만여주차590ml", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "06388"}, {"id": 28, "vendor": "에스엠이지", "name": "브레드노래나오는캔디12G", "plt": 32, "bpl0": null, "lay0": null, "bar": "05778"}, {"id": 29, "vendor": "에스엠이지", "name": "메이플스토리 노래나오는캔디12g", "plt": 32, "bpl0": null, "lay0": null, "bar": "06525"}, {"id": 30, "vendor": "에스엠이지", "name": "씨케이 스트롱브렌드500g", "plt": 160, "bpl0": null, "lay0": null, "bar": "05961"}, {"id": 31, "vendor": "에스엠이지", "name": "어라운지 브라운 너티500g(10입)", "plt": 60, "bpl0": null, "lay0": null, "bar": "05962"}, {"id": 32, "vendor": "에스엠이지", "name": "터키힐메이플크림쿠키200g", "plt": 60, "bpl0": null, "lay0": null, "bar": "06448"}, {"id": 33, "vendor": "에스엠이지", "name": "유니콘 폼 마쉬멜로42g", "plt": 114, "bpl0": null, "lay0": null, "bar": "06586"}, {"id": 34, "vendor": "에스엠이지", "name": "스위티 하트 마쉬멜로45g", "plt": 114, "bpl0": null, "lay0": null, "bar": "06587"}, {"id": 35, "vendor": "에스엠이지", "name": "비이)킨더카드2p", "plt": 384, "bpl0": null, "lay0": null, "bar": "05843"}, {"id": 36, "vendor": "에스엠이지", "name": "리퀴드데스-마운틴스파클링워터355ml", "plt": 100, "bpl0": null, "lay0": null, "bar": ""}, {"id": 37, "vendor": "에스엠이지", "name": "리퀴드데스-세버드라임스파클링워터355ml", "plt": 100, "bpl0": null, "lay0": null, "bar": ""}, {"id": 38, "vendor": "에스엠이지", "name": "리퀴드데스-루트비어향스파클링워터355ml", "plt": 100, "bpl0": null, "lay0": null, "bar": ""}, {"id": 39, "vendor": "에스엠이지", "name": "리퀴드데스-킬러콜라향스파클링워터355ml", "plt": 100, "bpl0": null, "lay0": null, "bar": ""}, {"id": 40, "vendor": "영풍", "name": "요뽀끼 치즈컵떡볶이120g", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "02168"}, {"id": 41, "vendor": "영풍", "name": "요뽀끼 짜장컵떡볶이120g", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "02987"}, {"id": 42, "vendor": "영풍", "name": "요뽀끼 매콤달콤컵떡볶이140g", "plt": 48, "bpl0": 8, "lay0": 6, "bar": "04978"}, {"id": 43, "vendor": "셀피알", "name": "방수밴드", "plt": 40, "bpl0": null, "lay0": null, "bar": "02581"}, {"id": 44, "vendor": "셀피알", "name": "방수우의(블랙)", "plt": 30, "bpl0": null, "lay0": null, "bar": "02826"}, {"id": 45, "vendor": "셀피알", "name": "개뻬로(닭고기&치즈껌)", "plt": 54, "bpl0": null, "lay0": null, "bar": "04965"}, {"id": 47, "vendor": "셀피알", "name": "개뻬로(오리고기&치즈껌)", "plt": null, "bpl0": null, "lay0": null, "bar": "04966"}, {"id": 46, "vendor": "셀피알", "name": "초박형 콘돔", "plt": 32, "bpl0": null, "lay0": null, "bar": "03509"}, {"id": 48, "vendor": "한울", "name": "소담미고구마바23g*10", "plt": 30, "bpl0": null, "lay0": null, "bar": "05934"}, {"id": 49, "vendor": "한울", "name": "소담미단호박바23g*10", "plt": 30, "bpl0": null, "lay0": null, "bar": "05935"}, {"id": 50, "vendor": "한울", "name": "촉촉한꿀고구마말랭이60g", "plt": 56, "bpl0": 8, "lay0": 7, "bar": "05936"}, {"id": 51, "vendor": "한울", "name": "(Yellow)쫀득한고구마스틱60g", "plt": 100, "bpl0": 10, "lay0": 10, "bar": "05901"}, {"id": 52, "vendor": "한울", "name": "이집트골든데이츠", "plt": 40, "bpl0": null, "lay0": null, "bar": "05902"}, {"id": 53, "vendor": "에프투에스", "name": "크리켓라이터미니(10*50)", "plt": 48, "bpl0": null, "lay0": null, "bar": "05814"}, {"id": 54, "vendor": "에프투에스", "name": "크리켓라이터퓨전(10g*50)", "plt": 48, "bpl0": null, "lay0": null, "bar": "05819"}, {"id": 55, "vendor": "칠갑", "name": "매운맛해물수제비", "plt": 42, "bpl0": null, "lay0": null, "bar": "02367"}, {"id": 56, "vendor": "예스미미", "name": "라면조리기 미미네 매콤라볶이290g", "plt": 30, "bpl0": null, "lay0": null, "bar": "06445"}, {"id": 57, "vendor": "성지", "name": "황금가 찹쌀누룽지700g", "plt": 48, "bpl0": null, "lay0": null, "bar": "06627"}, {"id": 58, "vendor": "에스앤제이", "name": "군옥수수", "plt": null, "bpl0": null, "lay0": null, "bar": ""}, {"id": 59, "vendor": "에스앤제이", "name": "노랑옥수수", "plt": null, "bpl0": null, "lay0": null, "bar": ""}, {"id": 60, "vendor": "에스앤제이", "name": "순수고구마(노랑)130g", "plt": null, "bpl0": null, "lay0": null, "bar": ""}, {"id": 64, "vendor": "에스엠이지", "name": "대파크래커", "plt": 40, "bpl0": null, "lay0": null, "bar": "06840"}, {"id": 65, "vendor": "에스엠이지", "name": "네슬레크런치밀크70g", "plt": 30, "bpl0": null, "lay0": null, "bar": "06961"}, {"id": 66, "vendor": "에스엠이지", "name": "닭다리모양초콜릿", "plt": 30, "bpl0": null, "lay0": null, "bar": "06836"}, {"id": 67, "vendor": "에스엠이지", "name": "어라운지 콜롬비아 디카페인", "plt": 32, "bpl0": null, "lay0": null, "bar": "06999"}, {"id": 68, "vendor": "에프투에스", "name": "001소프트", "plt": null, "bpl0": null, "lay0": null, "bar": "8809683300788"}, {"id": 69, "vendor": "에프투에스", "name": "002소프트오리지날", "plt": null, "bpl0": null, "lay0": null, "bar": "8809683300795"}, {"id": 70, "vendor": "칠갑", "name": "메밀면", "plt": 112, "bpl0": null, "lay0": null, "bar": "05391"}, {"id": 71, "vendor": "위닝", "name": "네슬레 마일로초코200ML", "plt": 125, "bpl0": 18, "lay0": null, "bar": ""}, {"id": 72, "vendor": "에스앤제이", "name": "전갱이포오리지날맛", "plt": 192, "bpl0": null, "lay0": null, "bar": ""}, {"id": 73, "vendor": "에스앤제이", "name": "전갱이포스파이시", "plt": 192, "bpl0": null, "lay0": null, "bar": ""}];
 const ORDER = ["동원", "원웨이브", "위닝", "에스엠이지", "영풍", "셀피알", "한울", "에프투에스", "칠갑", "예스미미", "성지", "에스앤제이"];
+/*말듣기*/
+// 말로 부른 글을 품목별 줄로 나눈다. 확실하지 않은 것은 ask(눌러서 확인) 또는 빈칸으로 남기고 짐작으로 채우지 않는다
+const VA={'라떼':7,'바닐라라떼':9,'바닐라':9,'블랙':8,'블랙커피':8,'디카페인':10,'디카페인블랙':10,'커피디카페인블랙':10,'헤이즐넛':11,'헤이즐럿':11,'헤이즐넛블랙':11,'헤이즐넛블랙커피':11,
+ '쿨망고':0,'망고':0,'테이크얼라이브망고':0,'쿨자몽':1,'스위티자몽':1,'쿨스위티자몽':1,'자몽':[1,3],'자몽청포도':3,'청포도':3,'청포도자몽':3,'덴마크레몬':2,'드링킹레몬':2,'동원레몬':2,'레몬':[2,13,15],'덴마크':[2,3],
+ '요아정리치':4,'리치':4,'요아정피치':5,'피치':[5,18],'요아정':[4,5],'카멜':6,'카멜라떼':6,'마일드라떼':6,'카멜마일드라떼':6,
+ '납작복숭아':12,'납작':12,'복숭아':12,'레몬아이스티':13,'1200레몬':13,'1200레몬아이스티':13,'샤인머스캣':14,'샤인머스켓':14,'샤인':14,'아이스티':[12,13,14],'알파씨디':15,'알파시디':15,'알파cd':15,'알파cd레몬':15,'스윗콘':16,'매일한끼':16,'세포깡':17,'유미의세포들':17,
+ '피치우롱':18,'공차피치우롱':18,'공차피치':18,'우롱':18,'레몬자스민':19,'레몬재스민':19,'공차레몬자스민':19,'공차레몬':19,'자스민':19,'공차':[18,19],'레몬스파클링':20,'블루베리스파클링':21,'블루베리':21,'스파클링':[20,21],'페를레':[20,21,22],'레몬캔디':22,
+ '블루라즈베리':23,'스트로베리워터멜론':24,'스트로베리':24,'키위베리':25,'프라임':[23,24,25,26],'아이스팝':26,'옥수수밀크':61,'옥수수':[61,58,59],'남쏨타이':62,'남솜타이':62,'쏨타이':62,'땡모반':63,'땡모반수박':63,'마일로':71,'마일로초코':71,
+ '여주차':27,'브레드캔디':28,'브레드노래':28,'메이플캔디':29,'메이플스토리':29,'노래나오는캔디':[28,29],'스트롱브렌드':30,'씨케이':30,'브라운너티':31,'어라운지':[31,67],'메이플크림쿠키':32,'터키힐':32,'유니콘':33,'스위티하트':34,'마쉬멜로':[33,34],'마시멜로':[33,34],'킨더카드':35,'킨더':35,
+ '리퀴드데스마운틴':36,'마운틴':36,'세버드라임':37,'루트비어':38,'킬러콜라':39,'리퀴드데스':[36,37,38,39],'요뽀끼치즈':40,'치즈떡볶이':40,'치즈컵떡볶이':40,'요뽀끼짜장':41,'짜장':41,'짜장떡볶이':41,'짜장컵떡볶이':41,'요뽀끼매콤달콤':42,'매콤달콤':42,'매콤달콤컵떡볶이':42,'요뽀끼':[40,41,42],'떡볶이':[40,41,42],
+ '방수밴드':43,'밴드':43,'강력밴드':43,'방수우의':44,'우의':44,'우비':44,'개뻬로닭고기':45,'개뻬로오리고기':47,'개뻬로':[45,47],'콘돔':46,'초박형콘돔':46,'고구마바':48,'단호박바':49,'고구마말랭이':50,'말랭이':50,'고구마스틱':51,'고구마':[48,50,51,60],'데이츠':52,'이집트':52,'크리켓미니':53,'라이터미니':53,'크리켓퓨전':54,'라이터퓨전':54,'크리켓':[53,54],'라이터':[53,54],
+ '해물수제비':55,'수제비':55,'미미네':56,'미미네라볶이':56,'라볶이':56,'누룽지':57,'찹쌀누룽지':57,'군옥수수':58,'노랑옥수수':59,'순수고구마':60,'대파크래커':64,'대파':64,'크런치밀크':65,'크런치':65,'닭다리':66,'닭다리초콜릿':66,'콜롬비아':67,'콜롬비아디카페인':67,'001':68,'002':69,'메밀면':70,'메밀':70,'전갱이포':[72,73],'전갱이':[72,73],'전갱이포오리지날':72,'전갱이포스파이시':73,'전갱이오리지날':72,'전갱이스파이시':73};
+// 1대 파렛트 수: 지난 입고 기록에서 14로 확인된 품목만. 나머지는 사람이 적는다
+const VTRUCK={0:14,1:14,3:14,7:14,8:14,9:14,10:14,11:14,12:14};
+const vnorm=s=>String(s).normalize('NFC').toLowerCase().replace(/천사백/g,'1400').replace(/천이백/g,'1200').replace(/라[테때태]/g,'라떼').replace(/럿/g,'넛').replace(/개[빼뻬페삐]로/g,'개뻬로').replace(/오리지널/g,'오리지날').replace(/소프트/g,'').replace(/켓/g,'캣').replace(/크리캣/g,'크리켓');
+function vkey(s){return vnorm(s).replace(/500ml|350ml|355ml/g,'').replace(/[^0-9a-z가-힣]/g,'')}
+function vdict(items){const m=new Map(),add=(k,v)=>{k=vkey(k);if(k.length>1)m.set(k,v)};
+ for(const it of items){const has=v=>v===it.id;add(it.name,[it.id]);add(it.name.replace(/\(.*?\)/g,''),[it.id]);for(const p of ['테이크얼라이브-','덴마크드링킹-','페를레디솔레-','페를레디솔레 '])if(it.name.startsWith(p))add(it.name.slice(p.length).replace(/\(.*?\)/g,''),[it.id])}
+ const ids=new Set(items.map(i=>i.id));for(const k in VA){const L=[].concat(VA[k]).filter(i=>ids.has(i));if(L.length){add(k,L);if(L.length===1&&L[0]>=7&&L[0]<=11&&!/^1/.test(k))add('1400'+k,L);if(L.length===1&&L[0]>=12&&L[0]<=14&&!/^1/.test(k))add('1200'+k,L)}}
+ return m}
+const VD={'영':0,'공':0,'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'륙':6,'유':6,'칠':7,'팔':8,'구':9},VN={'하나':1,'한':1,'둘':2,'두':2,'셋':3,'세':3,'석':3,'넷':4,'네':4,'넉':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'여덜':8,'아홉':9},VT={'열':10,'스물':20,'스무':20,'서른':30,'마흔':40,'쉰':50,'예순':60,'일흔':70,'여든':80,'아흔':90};
+function vnum(t){t=t.replace(/[ ,]/g,'');if(/^\d+$/.test(t))return +t;
+ const a=t.match(/^(열|스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)?(하나|한|둘|두|셋|세|석|넷|네|넉|다섯|여섯|일곱|여덟|여덜|아홉)?$/);if(a&&t)return (a[1]?VT[a[1]]:0)+(a[2]?VN[a[2]]:0);
+ if(t==='시')return 10;let r=0,c=0;for(const ch of t){if('천백십'.includes(ch)){r+=(c||1)*{'천':1000,'백':100,'십':10}[ch];c=0}else if(ch in VD)c=c?c*10+VD[ch]:VD[ch];else{const d=/\d/.test(ch)?+ch:NaN;if(isNaN(d))return null;c=c*10+d}}return r+c}
+const VW='(?:열|스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)?(?:하나|한|둘|두|셋|세|석|넷|네|넉|다섯|여섯|일곱|여덟|여덜|아홉)|열|스무|서른|마흔|쉰|[일이삼사오육륙칠팔구십백천]+',VI='\\d{1,3}(?:,\\d{3})+|\\d+',VQ='('+VI+'|'+VW+')';
+const VUN=[['plt','(?:파|팔|빠|바|빨)[렛레랫래렡][트뜨드]|파렛|팔렛|plt|pl|피엘티'],['truck','차(?!트)|대(?!만|파)|트럭'],['nb','낱?(?:박스|상자|개(?!뻬))|box|낱']];
+const VRE={nb0:new RegExp('^(?:낱박스|낱개|낱상자|낱|잔량|나머지) ?'+VQ+' ?(?:박스|상자|개(?!뻬)|box)?'),half:/^반 ?(?:차(?!트)|대(?!만|파)|트럭)/,lay:new RegExp('^'+VQ+' ?단(?!호박)(?:에)?'),q:VUN.map(([k,u])=>[k,new RegExp('^'+VQ+' ?(?:'+u+')')]),
+ d8:/^(20\d\d)[ .\/-]?(\d\d?)[ .\/-](\d\d?)(?!\d)|^(20\d\d)(\d\d)(\d\d)(?!\d)/,d6:/^(2\d)[ .\/-](\d\d?)[ .\/-](\d\d?)(?!\d| ?(?:파|팔|박|차|대|단|개|낱))|^(2\d)([01]\d)([0-3]\d)(?!\d| ?(?:파|팔|박|차|대|단|개|낱))/,
+ dk:/^(?:(\d{2,4}|이천[이삼]십[일이삼사오육칠팔구]?|[이삼]십[일이삼사오육칠팔구]?) ?년(?:도)? ?)?(\d\d?|십[일이]|[일이삼사오육유칠팔구시]) ?월(?: ?(\d\d?|[이삼]?십[일이삼사오육칠팔구]?|[일이삼사오육칠팔구]) ?일)?/};
+const VSKIP=/^(?:유통 ?기한|소비 ?기한|기한|날짜|들어 ?왔(?:습니다|어요|는데|고|어|음)?|들어옴|왔(?:습니다|어요|고|어)|받았(?:습니다|어요|고|어)|입고(?:됐어|했어|완료)?|있(?:습니다|어요|고|어)|그 ?다음(?:에|은)?|다음(?:에|은)?|그리고|그러고|하고|이랑|이고|이요|오늘|추가(?:로)?|까지|짜리|으로|에다가|에다|까지고|또|더|도|랑|로|에|은|는|이|가|을|를|요|어|음|와|과)(?=[ .,]|$|\d)/;
+function vdate(y,m,d){y=+y;if(y<100)y+=2000;m=+m;d=+d;const t=new Date(y,m-1,d);return y>=2024&&y<=2035&&t.getMonth()===m-1&&t.getDate()===d?y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'):null}
+const JM=s=>s.normalize('NFD');
+function vdist(a,b){a=JM(a);b=JM(b);const r=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const t=r[j];r[j]=Math.min(r[j]+1,r[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return r[b.length]/Math.max(a.length,b.length)}
+function vnear(w,D){w=vkey(w);if(w.length<2)return null;let best=null,bd=.28;for(const [k,v] of D){const d=vdist(w,k);if(d<bd){bd=d;best={k,ids:v}}}return best}
+// 띄어쓰기는 믿을 수 없어서 품목 이름은 빈칸을 건너뛰며 맞춘다. 가장 긴 이름이 이긴다
+function vname(s,D,max){let k='',best=null;for(let i=0;i<s.length&&k.length<max;i++){const c=s[i];if(/[ \-.()&*]/.test(c)){if(/[.]/.test(c))break;continue}if(!/[0-9a-z가-힣]/.test(c))break;k+=c;if(D.has(k)){const nx=s.slice(i+1);if(!/^\d/.test(nx)||!/\d$/.test(k))best={n:i+1,ids:D.get(k),k}}}return best}
+function hear(text,items){
+ const D=vdict(items),max=Math.max(...[...D.keys()].map(k=>k.length)),byId=new Map(items.map(i=>[i.id,i]));
+ let s=' '+vnorm(text).replace(/[\n;!?~·]+/g,' . ').replace(/(\d)\s*,\s*(?=\d{3}(?!\d))/g,'$1,').replace(/\s+/g,' '),rows=[],cur=null,junk='',fix=false,total=null,at=0;
+ const row=(ids,heard)=>{cur={id:ids.length===1?ids[0]:null,cand:ids.length>1?ids:[],heard,plt:null,truck:null,lay:null,box:null,loose:null,exp:null,ask:[],n:0};rows.push(cur);fix=false;return cur};
+ const item=(ids,heard)=>{if(cur&&!cur.n&&fix){rows.pop();row(ids,heard)}else row(ids,heard)};
+ const flush=()=>{const w=junk.trim();junk='';if(vkey(w).length<1)return;
+  if(/^(?:아니(?:다|야|요|고|라)?|정정|취소|잠깐)$/.test(w.replace(/ /g,''))){fix=true;if(cur)cur.ask.push('고쳐 말하신 것 같습니다');return}
+  if(/^(?:총|합계|합이|전부|모두|다해서)$/.test(w.replace(/ /g,''))){total={};return}
+  const nr=vnear(w,D);if(nr){item(nr.ids,w);cur.ask.push('“'+w+'” → 이 품목이 맞나요?');return}
+  if(vkey(w).length<2&&!/\d/.test(w)){if(cur)cur.ask.push('못 알아들은 말 “'+w+'”');return}
+  if(/^\d+$/.test(w)&&cur){cur.ask.push('“'+w+'”은 단위가 없습니다');return}
+  if(cur&&!cur.n&&!fix){cur.ask.push('못 알아들은 말 “'+w+'”');return}
+  row([],w)};
+ const put=(k,v)=>{
+  if(total&&!(cur&&!cur.n)){total[k]=v;return}total=total&&cur&&!cur.n?null:total;
+  if(!cur)row([],'');
+  if(cur[k]!=null){if(fix)cur.ask.push(''+cur[k]+' → '+v);else{const c=cur;row(c.id!=null?[c.id]:c.cand,c.heard)}}
+  else if(cur.exp&&!fix&&k!=='loose'&&k!=='lay'&&k!=='exp'&&cur.n>1&&(cur.plt!=null||cur.truck!=null||cur.box!=null)){const c=cur;row(c.id!=null?[c.id]:c.cand,c.heard)}
+  cur[k]=v;cur.n++;fix=false};
+ // "라떼 바닐라 블랙 한 차씩": 앞에 수량 없이 부른 품목에도 같이 넣는다
+ const each=(k)=>{const i=rows.length-1;for(let j=i-1;j>=0&&!rows[j].n;j--){rows[j][k]=rows[i][k];rows[j].n++}};
+ while(s){let m,k;
+  if(m=s.match(/^[ .,:]+/)){if(/[.,]/.test(m[0]))flush();else junk+=junk?' ':'';s=s.slice(m[0].length);continue}
+  const eat=n=>{s=s.slice(n)};
+  // 날짜
+  if((m=s.match(VRE.dk))&&(m[1]||m[3])){flush();const y=m[1]?vnum(m[1].replace('이천','')):null,mo=m[2]==='유'?6:vnum(m[2]),d=m[3]?vnum(m[3]):null,e=y&&d?vdate(y,mo,d):null;eat(m[0].length);if(e)put('exp',e);else{if(!cur)row([],'');cur.ask.push('유통기한 “'+m[0].trim()+'”을 확인해 주세요')}continue}
+  if((m=s.match(VRE.d8)||s.match(VRE.d6))){const g=m.slice(1).filter(x=>x!==undefined),e=vdate(...g);if(e){flush();eat(m[0].length);put('exp',e);continue}}
+  // 품목: "1400라떼"처럼 숫자로 시작하는 이름이 수량보다 먼저
+  const nm=vname(s,D,max);let q=null;
+  if(m=s.match(VRE.nb0))q=['loose',vnum(m[1]),m[0].length];
+  else if(m=s.match(VRE.half))q=['truck',.5,m[0].length];
+  else if(m=s.match(VRE.lay))q=['lay',vnum(m[1]),m[0].length,m[1]];
+  else for(const [u,re] of VRE.q)if(m=s.match(re)){q=[u==='nb'?(/낱/.test(m[0])?'loose':'box'):u,vnum(m[1]),m[0].length,m[1]];break}
+  if(q&&q[1]!=null&&!(nm&&nm.n>q[2])){
+   if(q[0]==='lay'&&q[3]==='일'&&!cur){eat(q[2]);continue}
+   flush();eat(q[2]);put(q[0],q[1]);const e=s.match(/^ ?씩/);if(e){eat(e[0].length);each(q[0])}continue}
+  if(nm&&!(junk&&!/ $/.test(junk)&&nm.k.length<2)){flush();item(nm.ids,s.slice(0,nm.n).trim());eat(nm.n);const e=s.match(/^(?:하고|이랑|랑|은|는|이|가|도|을|를|와|과)(?= |$|\d)/);if(e)eat(e[0].length);continue}
+  if((!junk||/ $/.test(junk))&&(m=s.match(/^(?:각각|각)(?= |\d)/))){eat(m[0].length);const e=s.match(/^ ?((?:\S+ ?){1,2})/);s=s.replace(new RegExp('^ ?'+VQ+' ?((?:'+VUN.map(x=>x[1]).join('|')+'))(?! ?씩)'),'$&씩');continue}
+  if((!junk||/ $/.test(junk))&&(m=s.match(VSKIP))){if(junk.trim())flush();eat(m[0].length);continue}
+  junk+=s[0];eat(1);
+  if(/^(?:총|합계|합이|전부|모두|다해서|아니|아니다|아니야|정정)$/.test(junk.trim())&&/^(?: |,|\d|$)/.test(s))flush()}
+ flush();
+ for(const r of rows)vfill(r,byId.get(r.id));
+ return{rows,total}}
+// 한 줄의 수량을 앱 칸(파렛트·1단·단·낱)으로 바꾼다. 품목이 정해질 때마다 다시 부른다
+function vfill(r,it){
+ const b=it&&it.bpl0,l=it&&it.lay0,size=it?(it.plt||(b&&l?b*l:0)):0;r.size=size;
+ if(b&&l&&(!it.plt||b*l===it.plt)){r.bpl=b;r.ln=l}else{r.bpl=size||0;r.ln=1}
+ r.err=[];r.p=r.plt||0;r.nb=r.loose||0;
+ if(r.truck!=null){const t=it&&VTRUCK[it.id];if(t)r.p+=t*r.truck;else r.err.push((r.truck===.5?'반':r.truck)+' 차가 몇 파렛트인지 적어 주세요')}
+ if(r.lay!=null){if(!b)r.err.push('1단이 몇 박스인지 몰라 '+r.lay+'단을 못 더했습니다');else if(l&&r.lay>=l)r.err.push(r.lay+'단은 한 파렛트('+l+'단)만큼입니다. 수량을 확인해 주세요');else r.nb+=r.lay*b}
+ if(r.box!=null){const full=r.p*size+r.nb;if(r.p&&size&&r.box>=size){if(r.box!==full)r.err.push(r.box+'박스라고도 하셨는데 파렛트로 세면 '+full+'박스입니다')}else r.nb+=r.box}
+ if(!r.n)r.err.push('수량을 못 들었습니다');
+ if(r.p&&!size&&it)r.err.push('1파렛트가 몇 박스인지 적어 주세요');
+ return r}
+const vtot=r=>r.p*(r.size||0)+r.nb;
+/*말듣기끝*/
 (function(){
 const DB="https://daesun-picking-default-rtdb.asia-southeast1.firebasedatabase.app";
 const $=id=>document.getElementById(id);
@@ -265,6 +383,80 @@ $('save').addEventListener('click',async()=>{
   }finally{ saving=false; $('save').disabled=false; $('save').textContent='입고 저장'; }
 });
 
+/* ---------- 말로 적기 ---------- */
+let VR=[],vTot=null;
+const vit=r=>ITEMS.find(i=>i.id===r.id);
+const vnames=r=>{const it=vit(r);return it?(it.vendor?it.vendor+') ':'')+it.name:(r.heard||'품목 없음')};
+// 이 줄에서 아직 사람이 봐야 하는 것. fix=칸을 고쳐야 함, ask=눌러서 확인하면 됨
+function vchk(r,i){
+  const fix=[],ask=r.okd?[]:r.ask.slice();
+  if(r.id==null) fix.push(r.cand.length?'“'+r.heard+'”이 여러 개입니다. 품목을 골라 주세요':'“'+(r.heard||'?')+'”을 모르겠습니다. 품목을 고르거나 ✕로 지워 주세요');
+  if(!r.touched) r.err.forEach(x=>(/라고도 하셨는데|한 파렛트\(/.test(x)?ask:fix).push(x));
+  if(r.touched&&r.p&&!r.size) fix.push('1파렛트가 몇 박스인지 적어 주세요');
+  if((r.touched||!fix.length)&&vtot(r)<=0) fix.push('수량을 넣어 주세요');
+  if(r.expRaw&&!parseExp(r.expRaw)) fix.push('유통기한을 다시 확인해 주세요 (예: 271208)');
+  if(!r.okd&&r.id!=null){
+    if(VR.some((o,j)=>j<i&&o.id===r.id&&(o.exp||'')===(r.exp||''))) ask.push('같은 품목을 두 번 부르셨습니다');
+    const s=Object.values(recs).filter(o=>o&&!o.x&&o.item===r.id&&o.total===vtot(r)).length;
+    if(s) ask.push('이 날 같은 수량이 이미 저장돼 있습니다. 또 들어온 건가요?');
+  }
+  return {fix,ask:r.okd?[]:ask};
+}
+function vdraw(){
+  let nb=0,tot=0,pl=0;
+  $('vlist').innerHTML=VR.map((r,i)=>{ const c=vchk(r,i),bad=c.fix.length||c.ask.length; if(bad) nb++; tot+=vtot(r); pl+=r.p;
+    const opt=it=>'<option value="'+it.id+'"'+(it.id===r.id?' selected':'')+'>'+esc(it.name)+'</option>', cand=r.cand.map(x=>ITEMS.find(i=>i.id===x)).filter(Boolean);
+    const all=ORDER.map(v=>'<optgroup label="'+esc(v)+'">'+ITEMS.filter(x=>x.vendor===v).map(opt).join('')+'</optgroup>').join('');
+    const it=vit(r), ask1=it&&r.p&&(!it.plt||r.sz);
+    return '<div class="vr'+(bad?' bad':'')+'" data-i="'+i+'"><div class="h"><select data-f="id"><option value="">품목 고르기</option>'+(r.id==null&&cand.length?'<optgroup label="이 중에 있나요?">'+cand.map(opt).join('')+'</optgroup>':'')+all+'</select><button type="button" class="del" data-a="del" aria-label="이 줄 지우기">✕</button></div>'+
+      '<div class="g'+(ask1?' s4':'')+'"><div><label>파레트</label><input type="number" inputmode="decimal" min="0" data-f="p" value="'+(r.p||'')+'"></div>'+(ask1?'<div><label>1PLT 박스</label><input type="number" inputmode="numeric" min="0" data-f="sz" value="'+(r.size||'')+'"></div>':'')+
+      '<div><label>낱박스</label><input type="number" inputmode="numeric" min="0" data-f="nb" value="'+(r.nb||'')+'"></div><div><label>유통기한</label><input type="text" inputmode="numeric" maxlength="10" placeholder="없음" data-f="exp" value="'+esc(r.expRaw!=null?r.expRaw:(r.exp||''))+'"></div></div>'+
+      '<div class="t">'+(r.p&&r.size?r.p+' × '+r.size+(r.nb?' + '+r.nb:'')+' = ':'')+'<b>'+fmt(vtot(r))+'</b> 박스</div>'+
+      c.fix.concat(c.ask).map(x=>'<div class="er">⚠ '+esc(x)+'</div>').join('')+
+      (!c.fix.length&&c.ask.length?'<button type="button" class="okb" data-a="ok">이 줄 맞습니다</button>':'')+'</div>'; }).join('');
+  let w=''; if(vTot){ if(vTot.plt!=null&&vTot.plt!==pl) w='총 '+vTot.plt+'파렛트라고 하셨는데 표는 '+pl+'파렛트입니다'; const b=vTot.box!=null?vTot.box:vTot.loose; if(b!=null&&b!==tot) w='총 '+fmt(b)+'박스라고 하셨는데 표는 '+fmt(tot)+'박스입니다'; }
+  $('vsum').innerHTML=VR.length?VR.length+'줄 · '+pl+' PLT · '+fmt(tot)+'박스'+(w?'<span class="no">⚠ '+esc(w)+'</span>':'')+(nb?'<span class="no">빨간 줄 '+nb+'개를 확인하면 저장할 수 있습니다</span>':''):'';
+  $('vsave').hidden=!VR.length; $('vsave').disabled=!!nb||saving; $('vsave').textContent='모두 저장 ('+VR.length+'줄)';
+  return {nb,tot,pl,w};
+}
+try{ $('say').value=localStorage.getItem('ipgo:say')||''; }catch(e){}
+$('say').addEventListener('input',()=>{ try{localStorage.setItem('ipgo:say',$('say').value)}catch(e){} });
+$('vgo').addEventListener('click',()=>{
+  if(saving) return;
+  if(VR.some(r=>r.touched||r.okd)&&!confirm('고치신 표를 버리고 다시 정리할까요?')) return;
+  const h=hear($('say').value,ITEMS); VR=h.rows; vTot=h.total; $('say').blur(); vdraw();
+  if(!VR.length) toast('말씀하신 내용이 없습니다');
+});
+$('vlist').addEventListener('change',e=>{
+  const d=e.target.closest('.vr'); if(!d||saving) return; const r=VR[+d.dataset.i], f=e.target.dataset.f, v=e.target.value.trim();
+  if(f==='id'){ r.id=v===''?null:+v; r.okd=false; r.ask=r.ask.filter(x=>!/이 품목이 맞나요/.test(x));
+    if(r.touched){ const it=vit(r),o={...r,n:1,plt:0,truck:null,lay:null,box:null,loose:0}; vfill(o,it); if(!r.sz){ r.size=o.size; r.bpl=o.bpl; r.ln=o.ln; } } else vfill(r,vit(r)); }
+  else if(f==='exp'){ r.expRaw=v; r.exp=parseExp(v); r.okd=false; r.ask=r.ask.filter(x=>!/유통기한/.test(x)); }
+  else { const n=Number(v||0); if(!Number.isInteger(n)||n<0){ toast('0 이상의 숫자로 적어 주세요'); vdraw(); return; }
+    if(f==='sz'){ r.sz=true; r.size=n; r.bpl=n; r.ln=1; } else r[f]=n; r.touched=true; r.okd=false; r.ask=r.ask.filter(x=>/이 품목이 맞나요|유통기한|못 알아들은/.test(x)); }
+  vdraw();
+});
+$('vlist').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]'); if(!b||saving) return; const i=+b.closest('.vr').dataset.i;
+  if(b.dataset.a==='del') VR.splice(i,1); else VR[i].okd=true; vdraw();
+});
+$('vsave').addEventListener('click',async()=>{
+  if(saving) return;
+  if(!K){ toast('비밀 링크로 열어야 저장됩니다'); return; }
+  const c=vdraw(); if(c.nb||!VR.length) return;
+  if(!confirm(day.value+' 입고\n\n'+VR.map(r=>vnames(r)+'\n  '+(r.p?r.p+'PLT ':'')+(r.nb?'낱 '+r.nb+' ':'')+'= '+fmt(vtot(r))+'박스'+(r.exp?' · '+r.exp:' · 유통기한 없음')).join('\n')+(c.w?'\n\n⚠ '+c.w:'')+'\n\n합계 '+fmt(c.tot)+'박스를 저장할까요?')) return;
+  saving=true; vdraw(); const n=VR.length, url=base(), say=$('say').value.trim().slice(0,300); let t=Date.now(), ok=0;
+  try{
+    while(VR.length){ const r=VR[0], it=vit(r); $('vsave').textContent='저장 중 '+(ok+1)+'/'+n;
+      // 응답을 못 받고 다시 눌러도 두 번 저장되지 않게, 줄마다 번호를 한 번만 만든다
+      r.rid=r.rid||(t+ok).toString(36)+Math.random().toString(36).slice(2,6);
+      await put(url+'/'+r.rid+'.json',{item:it.id,bar:it.bar||'',vendor:it.vendor||'',name:it.name,plt:r.p,bpl:r.p?r.bpl:(it.bpl0||0),lay:r.p?r.ln:(it.lay0||0),nb:r.nb,total:vtot(r),exp:r.exp||'',memo:'',ph:0,by:me(),t:t+ok,say});
+      VR.shift(); ok++; }
+    $('say').value=''; try{localStorage.removeItem('ipgo:say')}catch(e){} vTot=null; toast('저장됨 · '+n+'줄');
+  }catch(err){ vTot=null; toast((ok?ok+'줄은 저장됐고 ':'')+'나머지는 저장 실패 · 인터넷을 확인하고 다시 눌러 주세요'); VR.forEach(r=>r.okd=true); }
+  finally{ saving=false; vdraw(); }
+});
+
 /* ---------- 목록 ---------- */
 let recs={}, es=null, online=false;
 const hhmm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
@@ -272,6 +464,7 @@ function qty(r){ let s=''; if(r.plt) s=r.plt+'PLT × '+r.bpl+'×'+r.lay+'단'; i
 function draw(){
   const ids=Object.keys(recs).filter(k=>recs[k]&&recs[k].t).sort((a,b)=>recs[a].t-recs[b].t);
   const act=ids.filter(k=>!recs[k].x);
+  if(VR.length&&!saving&&!$('vlist').contains(document.activeElement)) vdraw();
   if(!ids.length){ $('recs').innerHTML=$('sum').innerHTML='<div style="color:#757575;font-size:13px">아직 없습니다</div>'; return; }
   const by={}; let tot=0;
   act.forEach(k=>{ const r=recs[k], key=(r.vendor?r.vendor+') ':'')+r.name; (by[key]=by[key]||{t:0,p:0,n:0}); by[key].t+=r.total; by[key].p+=nz(r.plt); by[key].n++; tot+=r.total; });
@@ -284,7 +477,7 @@ function draw(){
       '<div class="m">'+(r.exp?'유통기한 '+esc(r.exp)+' · ':'')+hhmm(r.t)+' '+esc(r.by||'')+(r.memo?' · '+esc(r.memo):'')+(r.ph?'':' · <span class="nophoto">사진 없음</span>')+
       (r.x?' · 취소됨 '+hhmm(r.x.t)+' '+esc(r.x.by||''):'')+'</div>'+
       (r.th?'<div class="thumbs" style="margin:6px 0 0">'+(Array.isArray(r.th)?r.th:Object.values(r.th)).map((s,i)=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s)?'<img src="'+s+'" data-rid="'+k+'" data-i="'+i+'" alt="입고 사진 '+(i+1)+'">':'').join('')+'</div>':'')+
-      '<button type="button" class="s" data-rid="'+k+'" data-act="'+(r.x?'undo':'x')+'">'+(r.x?'되살리기':'취소')+'</button></div>'; }).join('');
+      '<button type="button" class="s" data-rid="'+k+'" data-act="'+(r.x?'undo':'x')+'">'+(r.x?'되살리기':'취소')+'</button>'+(r.x||r.ph?'':' <button type="button" class="s" data-rid="'+k+'" data-act="ph">📷 사진 붙이기</button>')+'</div>'; }).join('');
 }
 $('recs').addEventListener('click',async e=>{
   const img=e.target.closest('img[data-rid]');
@@ -295,8 +488,18 @@ $('recs').addEventListener('click',async e=>{
   }
   const b=e.target.closest('button[data-act]'); if(!b) return;
   const rid=b.dataset.rid, r=recs[rid]; if(!r) return;
+  if(b.dataset.act==='ph'){ phFor={rid,b:base(),p:pbase()}; $('file3').click(); return; }
   if(b.dataset.act==='x'){ if(!confirm('이 입고를 취소할까요?\n'+r.name+' '+fmt(r.total)+'박스\n(지워지지 않고 취소 표시만 남습니다)')) return; }
   try{ await put(base()+'/'+rid+'/x.json', b.dataset.act==='x'?{by:me(),t:Date.now()}:null); }catch(err){ toast('바꾸지 못했습니다 · 인터넷을 확인하세요'); }
+});
+let phFor=null;
+$('file3').addEventListener('change',async e=>{
+  const fs=[...e.target.files].slice(0,6), w=phFor; e.target.value=''; if(!fs.length||!w||!K) return;
+  toast('사진 올리는 중…');
+  try{ const P=[]; for(const f of fs) P.push({d:await shrink(f,1280,0.72),th:await shrink(f,160,0.6)});
+    for(let i=0;i<P.length;i++) await put(w.p+'/'+w.rid+'/p'+i+'.json',{d:P[i].d,t:Date.now()});
+    await put(w.b+'/'+w.rid+'.json',{ph:P.length,th:P.map(x=>x.th)},'PATCH'); toast('사진 '+P.length+'장 붙였습니다');
+  }catch(err){ toast('사진을 못 올렸습니다 · 다시 눌러 주세요'); }
 });
 $('view').addEventListener('click',()=>{ $('view').style.display='none'; });
 function onMsg(m){
@@ -315,6 +518,27 @@ function connect(){
   es.onopen=()=>{ online=true; setSt('#2e7d32','연결됨 · 저장하면 바로 입고리스트에 들어갑니다'); };
   es.onerror=()=>{ online=false; setSt('#c62828','연결 끊김 · 다시 연결 중'); };
 }
+/* ---------- 선작업표 (저장소 prep · 드림이가 선작업표.py로 올림) ---------- */
+let PP=null,pi=0,pmsg='';
+try{ PP=JSON.parse(localStorage.getItem('ipgo:prep')||'null'); }catch(e){}
+// "5(+3), 5(+3)" → 목·금 두 줄, 괄호(많은 날 더 필요한 수)는 작게
+function pnum(x){ const m=x.trim().match(/^(\d+)(?:\((\+\d+)\))?$/); return m?(m[1]==='0'&&!m[2]?'<span class="z">0</span>':m[1]+(m[2]?'<i>'+m[2]+'</i>':'')):'<small>'+esc(x)+'</small>'; }
+function pcell(x,two){ const a=x.split(','); return two&&a.length===2?'<div><em>목</em>'+pnum(a[0])+'</div><div><em>금</em>'+pnum(a[1])+'</div>':pnum(x); }
+function pdraw(){
+  const L=PP&&PP.sheets||[]; if(pi>=L.length) pi=0;
+  $('ptabs').innerHTML=L.map((s,i)=>'<button type="button" class="'+(i===pi?'on':'')+'" data-i="'+i+'">'+esc(s.name)+'</button>').join('');
+  const s=L[pi];
+  $('pbody').innerHTML='<a href="picking.html" style="display:block;text-align:center;padding:13px;border-radius:8px;background:#6d4c41;color:#fff;font-weight:700;text-decoration:none">금요일 만재 파렛트 리스트 → 피킹지에서 파일 열기</a>'+(pmsg?'<div class="m" style="color:var(--bad)">⚠ '+esc(pmsg)+'</div>':'')+(!s?'<div class="m">'+(pmsg?'':K?'불러오는 중…':'실사앱을 받은 링크로 한 번 연 뒤 다시 여세요')+'</div>':
+    s.blocks.map(b=>{ const z=b.cols.indexOf('1단 크기'), C=b.cols.map((c,i)=>i).filter(i=>i!==z);
+      return '<h3>'+esc(b.h||s.title)+'</h3><table><tr>'+C.map(i=>'<th>'+esc(b.cols[i].replace(/ ?\(목, 금\)/,''))+'</th>').join('')+'</tr>'+
+        b.rows.map(r=>'<tr>'+C.map(i=>'<td>'+(i?pcell(r[i]||'',/목, 금/.test(b.cols[i])):esc(r[0].replace(/(스파클링|스위티|자몽청포도|피치우롱|레몬자스민)/,'\u200b$1'))+(z>=0?'<small>1단 '+esc(r[z])+'</small>':''))+'</td>').join('')+'</tr>').join('')+'</table>'; }).join('')+
+    '<div class="m">큰 숫자 = 준비할 묶음 수(평균) · <b style="color:#c25700">+숫자</b> = 많은 날 더 필요한 수</div>'+(s.memo||[]).map(x=>'<div class="m">※ '+esc(x)+'</div>').join('')+'<div class="m">'+esc(s.note)+'</div>');
+}
+function pload(){ if(!K) return; fetch(DB+'/r/'+K+'/prep.json',{cache:'no-store'}).then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(d=>{ pmsg=''; if(d&&d.sheets){ PP=d; try{localStorage.setItem('ipgo:prep',JSON.stringify(d))}catch(e){} } else if(!PP) pmsg='올려 둔 선작업표가 없습니다'; pdraw(); }).catch(()=>{ pmsg=PP?'인터넷이 안 돼 전에 받아 둔 표를 보여 줍니다':'선작업표를 받지 못했습니다. 인터넷을 확인하세요'; pdraw(); }); }
+function pview(on){ document.body.classList.toggle('prep',on); const a=$('navI'),b=$('navP'); if((a.dataset.on||'1')!==(on?'0':'1')){ const t=a.style.cssText; a.style.cssText=b.style.cssText; b.style.cssText=t; a.dataset.on=on?'0':'1'; } document.querySelector('header h1').textContent=on?'선작업표':'대선 입고 등록'; if(on){ pdraw(); pload(); } scrollTo(0,0); }
+$('navP').addEventListener('click',e=>{ e.preventDefault(); pview(true); });
+$('navI').addEventListener('click',e=>{ e.preventDefault(); pview(false); });
+$('ptabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ pi=+b.dataset.i; pdraw(); } });
 drawChips(); drawList();
 if(!K){ setSt('#c62828','비밀 링크로 열어야 저장됩니다 (실사앱을 한 번 연 폰이면 자동으로 됩니다)'); }
 else { day.addEventListener('change',()=>{ if(day.value) connect(); }); connect(); loadNew(); }
@@ -322,4 +546,4 @@ else { day.addEventListener('change',()=>{ if(day.value) connect(); }); connect(
 </script>
 </body>
 </html>
-<!-- v2026-12-05b -->
+<!-- v2026-12-20c -->

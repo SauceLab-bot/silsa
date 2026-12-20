@@ -98,6 +98,11 @@ main{padding:12px 16px 80px;max-width:760px;margin:0 auto}
 .v .n{flex:1;font-size:19px;font-weight:700}.v .n u{display:block;width:max-content;text-decoration:none;background:#ffd75e;font-size:12px;line-height:1.2;padding:0 6px;border-radius:5px}.v .p{font-size:19px;font-weight:700;color:var(--sub);white-space:nowrap}.v b{min-width:58px;text-align:right;font-size:30px;font-weight:900}
 .v.t-dw{border-left-color:#0b5cad}.v.t-wn{border-left-color:#1b7f3b;background:#f0f8f2}.v.t-yo{border-left-color:#d6336c;background:#fff2f6}
 #rb{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--line)}#rb button{flex:1;padding:13px 4px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#16181d;font-size:16px;font-weight:800}#rb #r3{flex:2;background:#16181d;color:#fff}
+body.mj #app{display:flex;flex-direction:column}body.mj #chips~*:not(#pm){order:9}body.mj #go,body.mj #p2,body.mj #q,body.mj #chips~.opt{display:none}body.mj main{padding:8px 8px 40px}body.mj header{position:static}
+.pms{font-size:16px;font-weight:700;text-align:center;margin:2px 0 6px}.pms b{font-size:22px}
+#pm{margin-bottom:16px}#pm table{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff;font-variant-numeric:tabular-nums}#pm th,#pm td{border:1px solid #c9ced6;text-align:center;padding:0 2px;height:25px;font-size:18px;font-weight:800;line-height:1}#pm th{background:#16181d;color:#fff;font-size:15px;height:30px;word-break:keep-all}#pm th.ra{width:19%}#pm th.ce{width:25%}
+#pm td.ce{text-align:left;padding-left:7px;white-space:nowrap}#pm td.ra{background:#e3e8ef;font-size:14px;white-space:nowrap}#pm td.ra b{display:block;font-size:20px;margin-top:4px}#pm td i{font-style:normal;font-size:12px;color:var(--sub)}#pm .sum td{background:#ffe9a8;font-size:21px;font-weight:900;height:34px}#pm td.t{background:#f0f2f5}#pm .gap td{border-top:3px solid #16181d}
+#pm td.n{cursor:pointer}#pm td.m{background:#ffd75e;font-size:22px}#pm td.on{background:#1b7f3b;color:#fff}#pm tr.ok td.ce,#pm tr.ok .t{background:#d5ead9}
 .chips.jo{flex-wrap:wrap}
 /* 조별: 품목이 많아도 한 화면에 다 들어오게 줄 높이를 나눠 갖는다 */
 #mode.g #mh{padding:8px 12px}#mode.g #mh .v{display:none}#mode.g #mh .cn{font-size:32px;margin-top:4px}#mode.g #mh .pg{font-size:14px;margin-top:0}#mode.g #mh .bar{margin-top:5px}
@@ -139,7 +144,7 @@ main{padding:12px 16px 80px;max-width:760px;margin:0 auto}
  <div class="opt"><label id="etcopt">품목<select id="sg"><option value="">전체 품목</option><option value="etc">동원·위닝 등 (원웨이브 제외)</option><option value="ow">원웨이브만</option></select></label><label>같이 하는 인원<select id="sn"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label>내 번호<select id="sm"><option>1</option></select></label></div>
  <div class="tools"><button id="go">피킹 시작</button><button id="p1">인쇄</button><button id="p2">인쇄(센터별 새 장)</button><button id="re">다른 파일</button></div>
  <div id="rc"></div>
- <div id="list"></div>
+ <div id="pm" hidden></div><div id="list"></div>
 </div>
 </main>
 <div id="mode">
@@ -298,6 +303,7 @@ function draw(){
   if(gm)$('#chips').innerHTML=NAMES.map(n=>{let b=0,p=0,c=0;for(const g of G){const L=g.items.filter(i=>!n||i.jo===n);if(L.length)c++;for(const i of L){b+=i.q;if(i.jo==='만재')p+=parseInt(i.parts[0][1])}}return `<button class="chip${jo===n?' on':''}" data-j="${esc(n)}">${esc(n||'전체')} ${n==='만재'?p+'PLT':b.toLocaleString()+'박스'} · ${c}곳</button>`}).join('');
   else $('#chips').innerHTML=[['','전체',tot,has.length]].concat(vs.map(v=>[v,v,has.filter(g=>g.v===v).reduce((a,g)=>a+gt(g),0),has.filter(g=>g.v===v).length]).filter(x=>x[3]))
     .map(([v,t,n,c])=>`<button class="chip${filt===v?' on':''}" data-v="${esc(v)}">${esc(t)} ${n.toLocaleString()}박스 · ${c}곳</button>`).join('');
+  if(pmDraw())return;
   $('#list').innerHTML=V.map(i=>{const g=G[i],rl=rcOf(g);
     const J=its(g),done=isDone(g,s),dn=J.filter(j=>okI(g,j,s)).length;
     return `<div class="c${done?' done':''}" data-i="${i}"><div class="ch"><div class="band" style="background:${COLOR[g.v]||'#444'}">${esc(SHORT[g.v]||g.v).replace('\n','<br>')}</div>
@@ -309,6 +315,17 @@ function draw(){
 }
 // 검수: 이 센터에서 내가(이 조가) 담은 것만 한 장으로
 let revAll=false;
+// 만재 선작업표: 센터가 줄, 품목이 칸 (사용자가 쓰기 좋다고 한 12/18 표 모양). 칸을 누르면 준비한 것으로 표시
+// 센터 → 지역 (GS네트웍스 소재지 기준). 여기 없는 센터는 맨 아래 '기타'. 신광주는 전라도 광주 (12/20 사용자 확인)
+const REG=[['경기서북','고양 고촌 김포 인천'],['서울동북','남양주 송파 포천'],['경기남부','남사 발안 신평택 평택 오산'],['강원','강릉 원주'],['충청','공주 청주'],['전라','익산 장성 신광주'],['경상','경산 칠곡 김해 양산 진주'],['제주','신제주 제주']].map(([n,c])=>[n,c.split(' ')]);
+const region=c=>{const p=plain(c),i=REG.findIndex(([,L])=>L.some(x=>p.startsWith(x)));return i<0?REG.length:i};
+function pmDraw(){const on=!!gm&&jo==='만재';document.body.classList.toggle('mj',on);$('#pm').hidden=!on;if(!on)return false;
+  const s=st(),T=new Map(),L=[];for(const g of G){const r={g,c:{},p:0,a:region(g.c)};g.items.forEach((it,j)=>{if(it.jo!=='만재')return;const k=nkey(it.n),p=parseInt(it.parts[0][1]);r.c[k]={j,p,ok:okI(g,j,s)};r.p+=p;const t=T.get(k)||{n:it.n,p:0,d:0};t.p+=p;if(r.c[k].ok)t.d+=p;T.set(k,t)});if(r.p)L.push(r)}
+  const N=[...T.keys()].sort((a,b)=>T.get(b).p-T.get(a).p);
+  L.sort((a,b)=>a.a-b.a||byName(a.g.c,b.g.c));const A=x=>L.filter(r=>r.a===x);
+  const P=L.reduce((a,r)=>a+r.p,0),D=[...T.values()].reduce((a,t)=>a+t.d,0);
+  $('#pm').innerHTML=L.length?`<div class="pms">만재 <b>${P}</b> 파렛트 · ${L.length}개 센터${D?` · 준비 ${D}`:''}</div><table><thead><tr><th class="ra">지역</th><th class="ce">센터</th>${N.map(k=>`<th>${esc(short(T.get(k).n).replace(/^1[24]00/,'').replace('바닐라라떼','바닐라'))}</th>`).join('')}<th>합계</th></tr><tr class="sum"><td colspan="2" class="ce">합계</td>${N.map(k=>`<td>${T.get(k).p}</td>`).join('')}<td>${P}</td></tr></thead><tbody>${L.map((r,x)=>`<tr class="${x&&L[x-1].a!==r.a?'gap':''}${N.every(k=>!r.c[k]||r.c[k].ok)?' ok':''}">${x&&L[x-1].a===r.a?'':`<td class="ra" rowspan="${A(r.a).length}">${r.a<REG.length?REG[r.a][0]:'기타'}${A(r.a).length>1?`<b>${A(r.a).reduce((a,y)=>a+y.p,0)}</b>`:''}</td>`}<td class="ce">${esc(plain(r.g.c))}${r.g.c.includes('★')?'<i>★</i>':''}</td>${N.map(k=>{const c=r.c[k];return c?`<td class="n${c.ok?' on':''}${c.p>1?' m':''}" data-i="${G.indexOf(r.g)}" data-j="${c.j}">${c.p}</td>`:'<td></td>'}).join('')}<td class="t">${r.p}</td></tr>`).join('')}</tbody></table>`:'<div class="pms">만재로 나가는 파렛트가 없습니다</div>';
+  $('#list').innerHTML='';return true}
 function rev(all){const g=G[cur],L=its(g).map(j=>g.items[j]),P=L.flatMap(i=>i.parts),n=t=>P.filter(p=>p[0]===t).reduce((a,p)=>a+(t==='n'?p[2]:parseInt(p[1])),0),pl=n('p'),d=n('d'),l=n('n');revAll=all;
   const v=vis(),left=v.filter(i=>!isDone(G[i],st())).length;
   $('#rh').innerHTML=`<div class="a"><span>✔ 검수 · ${esc(jo)}</span><span>${left?'남은 센터 '+left:'모두 끝'}</span></div><div class="b"><b>${esc(plain(g.c))}${g.c.includes('★')?' ★':''}</b><b class="q">${gt(g)}<small>박스</small></b></div><div class="s">${[pl&&pl+' PLT',d&&d+'단',l&&'낱 '+l].filter(Boolean).join(' + ')} · ${L.length}품목</div>`;
@@ -391,11 +408,12 @@ $('#fm').onchange=e=>{const k=e.target.dataset.n;if(e.target.value==='')delete F
 $('#sg').onchange=e=>{grp=e.target.value;cfgSave();draw()};
 $('#sn').onchange=e=>{nP=+e.target.value;me=Math.min(me,nP);cfgSave();cfgUI();draw()};
 $('#sm').onchange=e=>{me=+e.target.value;cfgSave();draw()};
+$('#pm').onclick=e=>{const b=e.target.closest('td.n');if(b){const g=G[+b.dataset.i],k=K(g,+b.dataset.j)+'p',s=st();if(s[k])delete s[k];else s[k]=1;sv(s);draw()}};
 $('#list').onclick=e=>{const c=e.target.closest('.c');if(c)openC(+c.dataset.i)};
 $('#p1').onclick=()=>{document.body.classList.remove('each');print()};
 $('#p2').onclick=()=>{document.body.classList.add('each');print()};
 $('#re').onclick=()=>{$('#app').hidden=true;$('#pick').hidden=false;$('#f').value=''};
 </script>
-<!-- v2026-12-20j -->
+<!-- v2026-12-20k -->
 </body>
 </html>
