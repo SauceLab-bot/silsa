@@ -239,7 +239,8 @@ const nz=v=>(v===''||v==null||isNaN(v))?0:Number(v);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let K=(location.hash.match(/k=([A-Za-z0-9]{32})/)||[])[1];
 try{ if(K) localStorage.setItem('lk',K); else K=localStorage.getItem('lk'); }catch(e){}
-if(K&&!location.hash){ try{ history.replaceState(null,'',location.pathname+'#k='+K); }catch(e){} }
+const goPrep=location.hash==='#go=prep';  // 실사·피킹지 앱의 '선작업' 단추로 들어옴
+if(K&&(!location.hash||goPrep)){ try{ history.replaceState(null,'',location.pathname+'#k='+K); }catch(e){} }
 const live=$('live');
 function setSt(c,t){ live.querySelector('.ld').style.background=c; live.querySelector('.lt').textContent=t; }
 function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',3500); }
@@ -538,6 +539,7 @@ function pload(){ if(!K) return; fetch(DB+'/r/'+K+'/prep.json',{cache:'no-store'
 function pview(on){ document.body.classList.toggle('prep',on); const a=$('navI'),b=$('navP'); if((a.dataset.on||'1')!==(on?'0':'1')){ const t=a.style.cssText; a.style.cssText=b.style.cssText; b.style.cssText=t; a.dataset.on=on?'0':'1'; } document.querySelector('header h1').textContent=on?'선작업표':'대선 입고 등록'; if(on){ pdraw(); pload(); } scrollTo(0,0); }
 $('navP').addEventListener('click',e=>{ e.preventDefault(); pview(true); });
 $('navI').addEventListener('click',e=>{ e.preventDefault(); pview(false); });
+if(goPrep) pview(true);
 $('ptabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ pi=+b.dataset.i; pdraw(); } });
 drawChips(); drawList();
 if(!K){ setSt('#c62828','비밀 링크로 열어야 저장됩니다 (실사앱을 한 번 연 폰이면 자동으로 됩니다)'); }
@@ -546,4 +548,4 @@ else { day.addEventListener('change',()=>{ if(day.value) connect(); }); connect(
 </script>
 </body>
 </html>
-<!-- v2026-12-20c -->
+<!-- v2026-12-20d -->

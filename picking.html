@@ -130,7 +130,7 @@ body.mj #app{display:flex;flex-direction:column}body.mj #chips~*:not(#pm){order:
 </style>
 </head>
 <body>
-<header><nav class="appnav" style="display:flex;gap:6px;margin:0 0 8px"><a href="silsa-share.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">실사</a><a href="ipgo.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">입고</a><span style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:#fff;color:#16181d;">피킹지</span></nav><h1>대선 피킹지</h1><div class="sum" id="sum">피킹 파일을 열어 주세요</div></header>
+<header><nav class="appnav" style="display:flex;gap:6px;margin:0 0 8px"><a href="silsa-share.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">실사</a><a href="ipgo.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">입고</a><span style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:#fff;color:#16181d;">피킹지</span><a href="ipgo.html#go=prep" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">선작업</a></nav><h1>대선 피킹지</h1><div class="sum" id="sum">피킹 파일을 열어 주세요</div></header>
 <main>
 <label class="pick" id="pick">피킹 엑셀 파일 열기<input type="file" id="f" accept=".xlsx,.xls"></label>
 <div id="app" hidden>
@@ -414,6 +414,6 @@ $('#p1').onclick=()=>{document.body.classList.remove('each');print()};
 $('#p2').onclick=()=>{document.body.classList.add('each');print()};
 $('#re').onclick=()=>{$('#app').hidden=true;$('#pick').hidden=false;$('#f').value=''};
 </script>
-<!-- v2026-12-20k -->
+<!-- v2026-12-20l -->
 </body>
 </html>
