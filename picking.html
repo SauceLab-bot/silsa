@@ -15,6 +15,7 @@ header{position:sticky;top:0;z-index:5;background:#16181d;color:#fff;padding:10p
 header h1{font-size:17px;margin:0 0 2px}
 header .sum{font-size:13px;opacity:.85}
 main{padding:12px 16px 80px;max-width:760px;margin:0 auto}
+#last{display:block;width:100%;margin-top:12px;padding:14px;border:1px solid #9aa3af;border-radius:12px;background:#fff;color:#16181d;font-size:15px;text-align:center;overflow-wrap:anywhere}#last[hidden]{display:none}#last b{display:block;font-size:17px;margin-bottom:4px}#last small{display:block;color:#5b6470;margin-top:3px}
 .pick{display:block;border:2px dashed #9aa3af;border-radius:12px;padding:28px 16px;text-align:center;background:#fff;font-weight:600}
 .pick input{display:none}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
@@ -133,6 +134,7 @@ body.mj #app{display:flex;flex-direction:column}body.mj #chips~*:not(#pm){order:
 <header><nav class="appnav" style="display:flex;gap:6px;margin:0 0 8px"><a href="silsa-share.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">실사</a><a href="ipgo.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">입고</a><span style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:#fff;color:#16181d;">피킹지</span><a href="ipgo.html#go=prep" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">선작업</a></nav><h1>대선 피킹지</h1><div class="sum" id="sum">피킹 파일을 열어 주세요</div></header>
 <main>
 <label class="pick" id="pick">피킹 엑셀 파일 열기<input type="file" id="f" accept=".xlsx,.xls"></label>
+<button id="last" hidden></button>
 <div id="app" hidden>
  <div class="ph" id="ph"></div>
  <div class="opt"><label>보는 방법<select id="gm"><option value="">센터별 전체 (모든 납품처)</option><option value="목">GS 목요일 조</option><option value="금">GS 금요일 조</option><option value="고정">GS 고정 조 (직접 정함)</option></select></label></div>
@@ -223,6 +225,11 @@ function table(sh){const o={header:1,defval:null,blankrows:true},a=XLSX.utils.sh
   const tr=r=>r.map(x=>typeof x==='string'?x.trim():x),hi=a.findIndex(r=>r&&tr(r).includes('납품센터'));if(hi<0)return a;
   a[hi]=tr(a[hi]);const Q=a[hi].map((x,i)=>['본발주(B)','출고(B)','발주(B)','미출(B)','파레트'].includes(x)?i:-1).filter(i=>i>=0);
   for(let k=hi+1;k<a.length;k++){a[k]=tr(a[k]);for(const i of Q)a[k][i]=z[k][i]}return a}
+// 마지막에 연 파일을 이 휴대폰에만 기억 (인터넷에 올리지 않음). 같은 작업일(새벽 6시 기준)이면 앱을 켤 때 바로 열고, 지난 파일은 단추로만 연다
+const LAST='pick:last',workday=t=>{const d=new Date(t-6*3600e3);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function lastGet(){try{const o=JSON.parse(localStorage.getItem(LAST)||'null');return o&&Array.isArray(o.rows)&&o.rows.length?o:null}catch(e){return null}}
+function lastSave(rows,name){try{localStorage.setItem(LAST,JSON.stringify({name,t:Date.now(),rows}))}catch(e){try{localStorage.removeItem(LAST)}catch(x){}}}
+function lastUI(){const o=lastGet(),b=$('#last');b.hidden=!o;if(o){const d=new Date(o.t);b.innerHTML=`<b>지난 파일 다시 열기</b>${esc(o.name)}<small>${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}에 연 파일</small>`}}
 function load(rows,name){
   let hi=rows.findIndex(r=>r&&r.includes('납품센터'));if(hi<0){alert('납품센터 칸이 없는 파일입니다');return}
   const h=rows[hi],ix=n=>h.indexOf(n),iV=ix('납품처'),iC=ix('납품센터'),iB=ix('바코드'),iN=ix('상품명'),iD=ix('출고일자'),iE=ix('유통기한'),iM=ix('미출(B)'),iQ=ix('출고(B)'),iO=ix('발주(B)'),iG=ix('본발주(B)'),iP=ix('파레트');
@@ -232,8 +239,8 @@ function load(rows,name){
     RAW.push({v:String(r[iV]),c:String(r[iC]),b:String(r[iB]??''),n:String(r[iN]),e:r[iE]?String(r[iE]).slice(0,10):'',q:num(iG>=0?r[iG]:r[iQ]??r[iO]),miss:num(r[iM])||0,plt:iP>=0?num(r[iP])||0:0})}
   if(!RAW.length){alert('품목 줄이 없는 파일입니다');return}
   key='pick2:'+(date||'f'+hash(fname+JSON.stringify(RAW.map(r=>[r.c,r.b,r.q]))));SK='';
-  const s=st();gm=s._gm!==undefined?s._gm:(iG>=0?dayOf(fname):'');jo=s._jo||'';filt='';
-  $('#pick').hidden=true;$('#app').hidden=false;RC=null;RERR='';apply();rcLoad();
+  const s=st();gm=s._gm!==undefined?s._gm:(iG>=0||(RAW.some(r=>r.v==='GS')&&[4,5].includes(new Date(wday()+'T12:00').getDay()))?dayOf(fname):'');jo=s._jo||'';filt='';
+  $('#pick').hidden=true;$('#last').hidden=true;$('#app').hidden=false;RC=null;RERR='';apply();rcLoad();return true;
 }
 function apply(){BAD=[];NAMES=[];JOMAP={};
   if(gm){if(gm==='고정'&&!FIX)seedFix();const x=split(RAW,gm,st()._keep||[],FIX);G=x.centers;BAD=x.bad;NAMES=x.names;JOMAP=x.jo;if(!NAMES.includes(jo))jo=NAMES[0]||''}
@@ -388,7 +395,7 @@ $('#mx').onclick=closeC;
 $('#mprev').onclick=()=>{const n=nextOf(cur,-1,false);if(n>=0)openC(n)};
 $('#mnext').onclick=()=>{const n=nextOf(cur,1,false);if(n>=0)openC(n)};
 $('#go').onclick=()=>{const v=vis(),s=st();if(!v.length)return;const n=v.find(i=>!isDone(G[i],s));openC(n===undefined?v[0]:n)};
-$('#f').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=x=>{const wb=XLSX.read(x.target.result,{type:'array',cellDates:false});const T=wb.SheetNames.map(n=>table(wb.Sheets[n])),has=(t,q)=>t.some(r=>r&&r.includes('납품센터')&&r.includes('상품명')&&q.some(c=>r.includes(c)));load(T.find(t=>has(t,['본발주(B)','출고(B)','발주(B)']))||T[0],f.name)};rd.readAsArrayBuffer(f)};
+$('#f').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=x=>{const wb=XLSX.read(x.target.result,{type:'array',cellDates:false});const T=wb.SheetNames.map(n=>table(wb.Sheets[n])),has=(t,q)=>t.some(r=>r&&r.includes('납품센터')&&r.includes('상품명')&&q.some(c=>r.includes(c)));const t=T.find(t=>has(t,['본발주(B)','출고(B)','발주(B)']))||T[0];if(load(t,f.name))lastSave(t,f.name)};rd.readAsArrayBuffer(f)};
 $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(b){if(gm){jo=b.dataset.j;setSt('_jo',jo)}else filt=b.dataset.v;draw()}};
 $('#q').oninput=draw;
 function cfgSave(){try{localStorage.setItem('pick:cfg',JSON.stringify({grp,nP,me,scanOn}))}catch(e){}}
@@ -412,8 +419,10 @@ $('#pm').onclick=e=>{const b=e.target.closest('td.n');if(b){const g=G[+b.dataset
 $('#list').onclick=e=>{const c=e.target.closest('.c');if(c)openC(+c.dataset.i)};
 $('#p1').onclick=()=>{document.body.classList.remove('each');print()};
 $('#p2').onclick=()=>{document.body.classList.add('each');print()};
-$('#re').onclick=()=>{$('#app').hidden=true;$('#pick').hidden=false;$('#f').value=''};
+$('#re').onclick=()=>{$('#app').hidden=true;$('#pick').hidden=false;$('#f').value='';lastUI()};
+$('#last').onclick=()=>{const o=lastGet();if(o&&load(o.rows,o.name))$('#last').hidden=true};
+{const o=lastGet();if(o&&workday(o.t)===workday(Date.now()))load(o.rows,o.name);else lastUI()}
 </script>
-<!-- v2026-12-20l -->
+<!-- v2026-12-20m -->
 </body>
 </html>
