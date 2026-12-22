@@ -66,6 +66,12 @@ td.r,th.r{text-align:right}
 .vr .er{color:var(--bad);font-size:14px;font-weight:700;margin-top:6px}.vr .okb{display:block;width:100%;margin-top:8px;padding:11px;border:2px solid var(--bad);border-radius:8px;background:#fff;color:var(--bad);font-size:15px;font-weight:700}
 #vsum{font-size:17px;font-weight:700;text-align:center;margin-top:12px}#vsum .no{display:block;color:var(--bad);font-size:14px}
 #vsave{margin-top:8px}
+.qr{display:flex;align-items:center;gap:5px;padding:5px 0;border-top:1px solid #eee}.qr:first-child{border-top:0}
+.qr .qn{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.2}.qr .qc{flex:none;min-width:34px;text-align:right;font-size:22px;font-weight:800;color:#bdbdbd}.qr.on .qc{color:var(--ok)}
+.qr button{flex:none;width:46px;height:46px;border:1px solid #90a4ae;border-radius:8px;background:#fff;color:var(--ink);font-size:16px;font-weight:700;padding:0;touch-action:manipulation}.qr .q1{background:var(--main);border-color:var(--main);color:#fff}.qr button:disabled{opacity:.25}
+.qr .qx{visibility:hidden}.vr .big{font-size:24px;font-weight:800;text-align:center;margin-top:8px}
+#qbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:616px;margin:0 auto;padding:14px;border:0;border-radius:12px;background:var(--ok);color:#fff;font-size:17px;font-weight:700;box-shadow:0 3px 12px rgba(0,0,0,.3);z-index:20}
+#qbar[hidden]{display:none}body.qb main{padding-bottom:110px}body.prep #qbar{display:none}
 body.prep main>section:not(#prep),body.prep header .row,body.prep #live{display:none}body:not(.prep) #prep{display:none}body.prep main{padding:10px 8px 40px}
 #prep{padding:10px 8px}#ptabs{display:flex;gap:8px;margin-bottom:10px}#ptabs button{flex:1;padding:12px 4px;font-size:16px;font-weight:700;border:1px solid #bdbdbd;border-radius:8px;background:#fff;color:var(--ink)}#ptabs .on{background:var(--ink);color:#fff;border-color:var(--ink)}
 #prep h3{font-size:16px;margin:16px 0 6px;line-height:1.35}#prep table{table-layout:fixed}#prep th{font-size:13px;text-align:center;background:#f0f0f0;padding:6px 2px}#prep td{text-align:center;padding:8px 1px;font-size:24px;font-weight:800;line-height:1.25;white-space:nowrap}#prep th:first-child,#prep td:first-child{text-align:left;width:25%}#prep td:first-child{font-size:15px;white-space:normal;word-break:keep-all}#prep td small{display:block;font-size:12px;font-weight:400;color:var(--sub)}
@@ -84,11 +90,19 @@ body.prep main>section:not(#prep),body.prep header .row,body.prep #live{display:
 </header>
 <main>
 <section id="prep"><div id="ptabs"></div><div id="pbody"></div></section>
+<section id="quick">
+  <h2>단추로 적기</h2>
+  <div class="hint" style="margin:-4px 0 6px">누른 만큼 더해집니다. 한 차 = 14파렛트 · 숫자는 파렛트</div>
+  <div id="qlist"></div>
+</section>
 <section id="voice">
   <h2>🎤 말로 한꺼번에 적기</h2>
   <textarea id="say" placeholder="예) 라떼 한 차 27년 12월 8일, 바닐라라떼 한 차, 블랙 7파렛트 낱박스 12개"></textarea>
   <div class="hint" style="margin:4px 0 0">칸을 누르고 자판의 마이크로 말씀하세요. 한 차 = 14파렛트 (1400 5종 · 납작복숭아 · 쿨망고 · 쿨스위티자몽 · 자몽청포도)</div>
   <div id="vrow"><button type="button" class="btn" id="vgo">표로 정리하기</button></div>
+</section>
+<section id="vbox" hidden>
+  <h2>확인하고 저장</h2>
   <div id="vlist"></div><div id="vsum"></div>
   <button type="button" class="btn" id="vsave" hidden>모두 저장</button>
 </section>
@@ -133,6 +147,7 @@ body.prep main>section:not(#prep),body.prep header .row,body.prep #live{display:
 </section>
 </main>
 <input type="file" id="file3" accept="image/*" multiple style="display:none">
+<button type="button" id="qbar" hidden></button>
 <div id="toast"></div>
 <div id="view"><img alt="입고 사진"></div>
 <script>
@@ -384,6 +399,26 @@ $('save').addEventListener('click',async()=>{
   }finally{ saving=false; $('save').disabled=false; $('save').textContent='입고 저장'; }
 });
 
+/* ---------- 단추로 적기: 말로 적기와 같은 표(VR)에 더한다 ---------- */
+const QK=[[7,'라떼'],[9,'바닐라라떼'],[8,'블랙'],[11,'헤이즐넛'],[10,'디카페인'],[12,'납작복숭아'],[14,'샤인머스캣'],[0,'쿨망고'],[1,'스위티자몽'],[3,'자몽청포도'],[2,'덴마크 레몬'],[20,'레몬스파클링'],[21,'블루베리스파클링'],[19,'공차 레몬자스민'],[18,'공차 피치우롱']];
+const qof=id=>VR.filter(r=>r.id===id);
+function qdraw(){
+  $('qlist').innerHTML=QK.map(([id,n])=>{ const c=qof(id).reduce((a,r)=>a+r.p,0), t=VTRUCK[id];
+    const b=(k,l,x)=>'<button type="button" data-q="'+id+'" data-k="'+k+'" aria-label="'+n+' '+(k>0?'더하기 ':'빼기 ')+Math.abs(k)+'파렛트"'+(x||'')+'>'+l+'</button>';
+    return '<div class="qr'+(c?' on':'')+'"><div class="qn">'+n+'</div><div class="qc">'+c+'</div>'+b(-1,'−1',c?'':' disabled')+b(1,'+1')+b(7,'+7')+b(14,'+1차',' class="q1'+(t===14?'':' qx')+'"')+'</div>'; }).join('');
+}
+function qkeep(){ try{ const L=VR.filter(r=>r.qk); L.length?localStorage.setItem('ipgo:qk',JSON.stringify({d:day.value,L})):localStorage.removeItem('ipgo:qk'); }catch(e){} }
+function qadd(id,k){
+  if(saving) return; const it=ITEMS.find(i=>i.id===id); if(!it) return;
+  let r=qof(id).filter(r=>k>0||r.p>0).pop();
+  if(!r){ if(k<0) return; r=vfill({id,cand:[],heard:it.name,plt:0,truck:null,lay:null,box:null,loose:null,exp:null,ask:[],n:1,qk:true},it); r.touched=true; VR.push(r); }
+  r.p=Math.max(0,r.p+k); r.touched=true; r.okd=false;
+  if(r.p<=0&&!r.nb&&r.qk) VR.splice(VR.indexOf(r),1);
+  vdraw();
+}
+$('qlist').addEventListener('click',e=>{ const b=e.target.closest('button[data-q]'); if(b) qadd(+b.dataset.q,+b.dataset.k); });
+$('qbar').addEventListener('click',()=>$('vbox').scrollIntoView({behavior:'smooth',block:'start'}));
+
 /* ---------- 말로 적기 ---------- */
 let VR=[],vTot=null;
 const vit=r=>ITEMS.find(i=>i.id===r.id);
@@ -412,20 +447,24 @@ function vdraw(){
     return '<div class="vr'+(bad?' bad':'')+'" data-i="'+i+'"><div class="h"><select data-f="id"><option value="">품목 고르기</option>'+(r.id==null&&cand.length?'<optgroup label="이 중에 있나요?">'+cand.map(opt).join('')+'</optgroup>':'')+all+'</select><button type="button" class="del" data-a="del" aria-label="이 줄 지우기">✕</button></div>'+
       '<div class="g'+(ask1?' s4':'')+'"><div><label>파레트</label><input type="number" inputmode="decimal" min="0" data-f="p" value="'+(r.p||'')+'"></div>'+(ask1?'<div><label>1PLT 박스</label><input type="number" inputmode="numeric" min="0" data-f="sz" value="'+(r.size||'')+'"></div>':'')+
       '<div><label>낱박스</label><input type="number" inputmode="numeric" min="0" data-f="nb" value="'+(r.nb||'')+'"></div><div><label>유통기한</label><input type="text" inputmode="numeric" maxlength="10" placeholder="없음" data-f="exp" value="'+esc(r.expRaw!=null?r.expRaw:(r.exp||''))+'"></div></div>'+
+      (vtot(r)>0?'<div class="big">'+(r.p?r.p+'파렛트'+(it&&VTRUCK[it.id]&&r.p%VTRUCK[it.id]===0?' ('+r.p/VTRUCK[it.id]+'차)':''):'')+(r.nb?(r.p?' + ':'')+'낱 '+r.nb:'')+'</div>':'')+
       '<div class="t">'+(r.p&&r.size?r.p+' × '+r.size+(r.nb?' + '+r.nb:'')+' = ':'')+'<b>'+fmt(vtot(r))+'</b> 박스</div>'+
       c.fix.concat(c.ask).map(x=>'<div class="er">⚠ '+esc(x)+'</div>').join('')+
       (!c.fix.length&&c.ask.length?'<button type="button" class="okb" data-a="ok">이 줄 맞습니다</button>':'')+'</div>'; }).join('');
   let w=''; if(vTot){ if(vTot.plt!=null&&vTot.plt!==pl) w='총 '+vTot.plt+'파렛트라고 하셨는데 표는 '+pl+'파렛트입니다'; const b=vTot.box!=null?vTot.box:vTot.loose; if(b!=null&&b!==tot) w='총 '+fmt(b)+'박스라고 하셨는데 표는 '+fmt(tot)+'박스입니다'; }
   $('vsum').innerHTML=VR.length?VR.length+'줄 · '+pl+' PLT · '+fmt(tot)+'박스'+(w?'<span class="no">⚠ '+esc(w)+'</span>':'')+(nb?'<span class="no">빨간 줄 '+nb+'개를 확인하면 저장할 수 있습니다</span>':''):'';
   $('vsave').hidden=!VR.length; $('vsave').disabled=!!nb||saving; $('vsave').textContent='모두 저장 ('+VR.length+'줄)';
+  $('vbox').hidden=!VR.length; $('qbar').hidden=!VR.length; document.body.classList.toggle('qb',!!VR.length);
+  $('qbar').textContent=VR.length+'줄 · '+pl+'파렛트 · '+fmt(tot)+'박스  확인하고 저장 ↓';
+  qdraw(); qkeep();
   return {nb,tot,pl,w};
 }
 try{ $('say').value=localStorage.getItem('ipgo:say')||''; }catch(e){}
 $('say').addEventListener('input',()=>{ try{localStorage.setItem('ipgo:say',$('say').value)}catch(e){} });
 $('vgo').addEventListener('click',()=>{
   if(saving) return;
-  if(VR.some(r=>r.touched||r.okd)&&!confirm('고치신 표를 버리고 다시 정리할까요?')) return;
-  const h=hear($('say').value,ITEMS); VR=h.rows; vTot=h.total; $('say').blur(); vdraw();
+  if(VR.some(r=>!r.qk&&(r.touched||r.okd))&&!confirm('고치신 표를 버리고 다시 정리할까요?')) return;
+  const h=hear($('say').value,ITEMS); VR=VR.filter(r=>r.qk).concat(h.rows); vTot=VR.some(r=>r.qk)?null:h.total; $('say').blur(); vdraw();
   if(!VR.length) toast('말씀하신 내용이 없습니다');
 });
 $('vlist').addEventListener('change',e=>{
@@ -450,8 +489,8 @@ $('vsave').addEventListener('click',async()=>{
   try{
     while(VR.length){ const r=VR[0], it=vit(r); $('vsave').textContent='저장 중 '+(ok+1)+'/'+n;
       // 응답을 못 받고 다시 눌러도 두 번 저장되지 않게, 줄마다 번호를 한 번만 만든다
-      r.rid=r.rid||(t+ok).toString(36)+Math.random().toString(36).slice(2,6);
-      await put(url+'/'+r.rid+'.json',{item:it.id,bar:it.bar||'',vendor:it.vendor||'',name:it.name,plt:r.p,bpl:r.p?r.bpl:(it.bpl0||0),lay:r.p?r.ln:(it.lay0||0),nb:r.nb,total:vtot(r),exp:r.exp||'',memo:'',ph:0,by:me(),t:t+ok,say});
+      r.rid=r.rid||(t+ok).toString(36)+Math.random().toString(36).slice(2,6); qkeep();
+      await put(url+'/'+r.rid+'.json',{item:it.id,bar:it.bar||'',vendor:it.vendor||'',name:it.name,plt:r.p,bpl:r.p?r.bpl:(it.bpl0||0),lay:r.p?r.ln:(it.lay0||0),nb:r.nb,total:vtot(r),exp:r.exp||'',memo:'',ph:0,by:me(),t:t+ok,...(r.qk?{}:{say})});
       VR.shift(); ok++; }
     $('say').value=''; try{localStorage.removeItem('ipgo:say')}catch(e){} vTot=null; toast('저장됨 · '+n+'줄');
   }catch(err){ vTot=null; toast((ok?ok+'줄은 저장됐고 ':'')+'나머지는 저장 실패 · 인터넷을 확인하고 다시 눌러 주세요'); VR.forEach(r=>r.okd=true); }
@@ -542,10 +581,12 @@ $('navI').addEventListener('click',e=>{ e.preventDefault(); pview(false); });
 if(goPrep) pview(true);
 $('ptabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ pi=+b.dataset.i; pdraw(); } });
 drawChips(); drawList();
+try{ const q=JSON.parse(localStorage.getItem('ipgo:qk')||'null'); if(q&&q.d===day.value&&Array.isArray(q.L)) VR=q.L.filter(r=>r&&vit(r)); }catch(e){}
+vdraw();
 if(!K){ setSt('#c62828','비밀 링크로 열어야 저장됩니다 (실사앱을 한 번 연 폰이면 자동으로 됩니다)'); }
 else { day.addEventListener('change',()=>{ if(day.value) connect(); }); connect(); loadNew(); }
 })();
 </script>
 </body>
 </html>
-<!-- v2026-12-20d -->
+<!-- v2026-12-22a -->
