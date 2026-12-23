@@ -101,6 +101,14 @@ footer button{flex:1; padding:13px 0; border:none; border-radius:10px; font-size
 .spot-row input{min-width:0; padding:10px 4px; border:1.5px solid #e8c96a; background:#fffbea; border-radius:8px; font-size:16px; text-align:center}
 .spot-row input:focus{outline:none; border-color:var(--accent)}
 .spot-row .sp-place{grid-column:1/-1; text-align:left; padding:10px}
+.voice-button{min-height:40px; border:1px solid #a5b4fc; border-radius:9px; background:#eef2ff; color:#3730a3; padding:6px 10px; font:inherit; font-weight:700; white-space:nowrap; cursor:pointer}
+.voice-button[aria-pressed=true]{background:#9f1239; color:#fff; border-color:#9f1239}
+.voice-row{display:flex; gap:6px; align-items:center; flex-wrap:wrap}
+.voice-status{margin:4px 0; color:#4338ca; font-size:13px; font-weight:700}
+.voice-status:empty,.voice-choices:empty{display:none}
+.voice-feedback{padding:0 12px}
+.voice-choices{display:flex; flex-wrap:wrap; gap:6px; padding-bottom:6px}
+.voice-draft .spot-row input{border-color:#4f46e5; background:#eef2ff}
 .spot-add{border:none; border-radius:8px; background:var(--accent); color:#fff; font-size:20px; line-height:1; font-weight:bold; cursor:pointer}
 .pl-btns{display:flex; flex-wrap:wrap; gap:6px; margin:4px 0}
 .pl-btns:empty{display:none}
@@ -155,7 +163,12 @@ body.midonly .vendor.closed .cards{display:block}
 </header>
 <div class="search" style="display:flex; gap:8px">
   <input id="who" type="text" placeholder="실사자 이름" style="flex:0 0 110px; padding:11px 12px; border:1.5px solid #e8c96a; background:#fffbea; border-radius:10px; font-size:15px">
-  <input id="q" type="search" placeholder="상품명 검색…" style="flex:1">
+  <input id="q" type="search" placeholder="상품명 검색…" style="flex:1; min-width:0">
+  <button type="button" id="voiceStart" class="voice-button" aria-pressed="false">🎙 음성 입력</button>
+</div>
+<div class="voice-feedback">
+  <div id="voiceStatus" class="voice-status" role="status"></div>
+  <div id="voiceChoices" class="voice-choices"></div>
 </div>
 <div id="list"></div>
 <div class="notice">
@@ -208,7 +221,7 @@ ITEMS.forEach(it => state[it.id] = {
   sp: {},           // 자리 줄: {키: {p,n,l,b,d,t}}
   d6:null, d5:null, d4:null, d3:null, d2:null, d1:null, nb2:null
 });
-const APP_VER = '2026-12-20a';  // 파일 끝 주석 <!-- v… -->과 같게. 화면 머리에 v12-09a처럼 보임 (새로고침 확인용)
+const APP_VER = '2026-12-23a';  // 파일 끝 주석 <!-- v… -->과 같게. 화면 머리에 v12-09a처럼 보임 (새로고침 확인용)
 document.getElementById('ver').textContent = 'v' + APP_VER.slice(5);
 const LOC = {};  // 품목명(locKey) → 지난번 기록 {places:[{p,...}]} (작업 4가 채움)
 
@@ -382,6 +395,11 @@ function cardHTML(it){
   const id = it.id;
   let f = `<div class="field spotbox" style="grid-column:1/-1">
       <label>자리별 실사 — 자리마다 PLT·낱BOX·소비기한을 넣고 ＋</label>
+      <div class="voice-row">
+        <button type="button" class="voice-button" data-voice="${id}" aria-pressed="false">🎙 음성 입력</button>
+        <button type="button" class="voice-button" id="voiceCancel${id}" data-voice-cancel hidden>음성 입력 취소</button>
+      </div>
+      <div class="voice-status" id="voiceStatus${id}" role="status"></div>
       <div class="last" id="last${id}" style="display:none"></div>
       <div class="pl-btns" id="plb${id}"></div>
       <div class="spot-row${it.layin?' l':''}">
@@ -567,7 +585,9 @@ function refreshProgress(){
 
 // 자리 입력칸의 숫자를 자리로 더한다. 1 = 더함, 0 = 넣은 숫자 없음, -1 = 소비기한이 틀려 못 더함
 // ＋를 안 눌러도 카드를 닫을 때·화면이 꺼질 때·실사 완료 전에 이걸로 더한다 (2026-12-11: 낱개 10을 넣고 ＋를 안 눌러 빠진 일)
-function commitPending(id){
+function commitPending(id, fromPlus=false){
+  const fromVoice = voice.pending(id);
+  if(fromVoice && !fromPlus) return 0;
   const g = k => document.getElementById(k+id);
   const num = el => { const v = el ? Number(el.value) : 0; return (el && el.value!=='' && isFinite(v) && v>0) ? v : 0; };
   const n = num(g('spn')), l = num(g('spl')), b = num(g('spb'));
@@ -578,6 +598,7 @@ function commitPending(id){
   const pEl = g('spp');
   addSpot(id, {p:placeName(pEl ? pEl.value : ''), n:n, l:l, b:b, d:d, t:Date.now()});
   ['spn','spl','spb','spd'].forEach(k=>{ const el = g(k); if(el) el.value=''; });
+  if(fromVoice) voice.accepted();
   return 1;
 }
 // 모든 품목의 안 누른 입력을 더한다 → {added: 더한 품목 이름들, bad: 소비기한이 틀려 못 더한 품목 이름들}
@@ -592,10 +613,11 @@ document.getElementById('list').addEventListener('click', e=>{
   const add = e.target.closest('.spot-add');
   if(add){
     const id = Number(add.dataset.tid);
-    const r = commitPending(id);
+    const fromVoice = voice.pending(id);
+    const r = commitPending(id,true);
     if(r===0){ toast('PLT나 낱BOX를 넣으세요'); return; }
     if(r===-1){ toast('소비기한을 확인하세요 (예 1120 = 11월 20일)'); document.getElementById('spd'+id).focus(); return; }
-    document.getElementById('spn'+id).focus();
+    if(!fromVoice) document.getElementById('spn'+id).focus();
     return;
   }
   const plBtn = e.target.closest('.pl-btn');
@@ -642,6 +664,7 @@ document.getElementById('list').addEventListener('keydown', e=>{
   const m = /^sp[pnlbd](\d+)$/.exec(tgt);
   if(e.key==='Enter' && m){
     e.preventDefault();
+    if(voice.pending(Number(m[1]))){ toast('음성 입력을 확인하고 ＋를 눌러 주세요'); return; }
     const btn = document.querySelector(`.spot-add[data-tid="${m[1]}"]`);
     if(btn) btn.click();
   }
@@ -770,6 +793,298 @@ async function saveWorkbook(wb, fname){
   try{ XLSX.writeFile(wb, fname); toast('엑셀 파일 저장됨'); }
   catch(e){ toast('저장 실패'); }
 }
+
+const voice = (() => {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const globalButton = document.getElementById('voiceStart');
+  const topStatus = document.getElementById('voiceStatus');
+  const choices = document.getElementById('voiceChoices');
+  const search = document.getElementById('q');
+  const currentDay = () => document.getElementById('liveDay').value;
+  const keys = {place:'spp', plt:'spn', layer:'spl', box:'spb', expiry:'spd'};
+  const field = (id, key) => document.getElementById(keys[key]+id);
+  const card = id => document.getElementById('card'+id);
+  const rowStatus = id => document.getElementById('voiceStatus'+id);
+  const cancelButton = id => document.getElementById('voiceCancel'+id);
+  let recording = null, draft = null, suggestion = null;
+
+  const compact = text => text.toLowerCase().normalize('NFKC').replace(/[^a-z0-9가-힣]/g,'');
+  const aliases = ITEMS.map(item => {
+    const short = item.name.replace(/\([^)]*\)/g,'').replace(/\d+\s*(?:ml|g|입|p)(?:\s*\*\s*\d+)?\s*$/i,'');
+    const name = short.replace(/^\s*\d+\s*(?=[가-힣])/,'').trim();
+    return {item, forms:[item.name, short, name, ...name.split('-')].map(compact).filter(Boolean)};
+  });
+
+  const native = {
+    영:0, 공:0, 한:1, 하나:1, 두:2, 둘:2, 세:3, 셋:3, 네:4, 넷:4,
+    다섯:5, 여섯:6, 일곱:7, 여덟:8, 아홉:9,
+    열:10, 스물:20, 스무:20, 서른:30, 마흔:40, 쉰:50, 예순:60, 일흔:70, 여든:80, 아흔:90
+  };
+  const nativeTens = '스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔|열';
+  const nativeOnes = '하나|한|두|둘|세|셋|네|넷|다섯|여섯|일곱|여덟|아홉';
+  const number = `(?:[0-9]+(?:,[0-9]{3})*|(?:${nativeTens})(?:\\s*(?:${nativeOnes}))?|(?:${nativeOnes})|[영공일이삼사오육칠팔구십백천]+)`;
+  const unit = '낱\\s*박스|낫\\s*박스|낱\\s*box|박스|box|팔레트|파레트|파렛트|빠레트|빠렛트|팔렛트|팔레뜨|피엘티|plt|낱\\s*단|낫\\s*단';
+  const boundary = '[\\s,.;:!?]';
+  const digits = {'영':0,'공':0,'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'칠':7,'팔':8,'구':9};
+
+  function quantity(value){
+    if(/^\d/.test(value)){
+      const n = Number(value.replaceAll(',',''));
+      return Number.isSafeInteger(n) ? n : null;
+    }
+    value = value.replace(/\s+/g,'');
+    if(Object.hasOwn(native,value)) return native[value];
+    const joined = new RegExp(`^(${nativeTens})(${nativeOnes})$`).exec(value);
+    if(joined) return native[joined[1]]+native[joined[2]];
+    if(!/[십백천]/.test(value)){
+      const spokenDigits = [...value].map(c=>digits[c]);
+      const n = Number(spokenDigits.join(''));
+      return spokenDigits.every(d=>d!==undefined) && Number.isSafeInteger(n) ? n : null;
+    }
+    const parts = /^(?:([일이삼사오육칠팔구]?)천)?(?:([일이삼사오육칠팔구]?)백)?(?:([일이삼사오육칠팔구]?)십)?([일이삼사오육칠팔구]?)$/.exec(value);
+    if(!parts) return null;
+    return parts.slice(1,4).reduce((sum,part,i)=>sum+(part===undefined?0:(digits[part]??1)*[1000,100,10][i]),0)+(digits[parts[4]]??0);
+  }
+
+  function read(text){
+    const spoken = text.normalize('NFKC').toLowerCase().trim();
+    const values = {};
+    let firstQuantity = spoken.length, issue = '';
+    function take(pattern, use, input){
+      return input.replace(pattern, (match, left, a, b, offset)=>{
+        use(a,b,offset+left.length);
+        return ' '.repeat(match.length);
+      });
+    }
+    const placePattern = new RegExp(`(^|${boundary})(?:(?:자리|위치)\\s*)?((?:[a-z]?\\d+\\s*(?:번\\s*)?(?:랙|렉|열)|[a-z]\\s*(?:구역|랙|렉))(?:\\s*(?:위칸|아래칸|중간칸|상단|하단|앞쪽|뒤쪽))?)(?=$|${boundary})()`,'gu');
+    let rest = take(placePattern, place=>{
+      if(values.place) issue = '한 자리씩 불러 주세요.';
+      values.place = placeName(place.replace(/렉/g,'랙'));
+    },spoken);
+    const remember = (raw, label, offset)=>{
+      firstQuantity = Math.min(firstQuantity,offset);
+      const word = compact(label);
+      const key = /박스|box/.test(word)?'box':word.endsWith('단')?'layer':'plt';
+      const n = quantity(raw);
+      if(values[key]!==undefined || n===null) issue = '같은 단위는 한 번만 말해 주세요.';
+      values[key] = n;
+    };
+    const forward = new RegExp(`(^|${boundary})(${number})\\s*(${unit})(?=$|${boundary}|에|하고|랑)`,'gu');
+    const reverse = new RegExp(`(^|${boundary})(${unit})\\s*[:=]?\\s*(${number})(?=$|${boundary})`,'gu');
+    const withPlaceRemoved = rest;
+    rest = take(forward,remember,rest);
+    rest = take(reverse,(label,n,offset)=>remember(n,label,offset),rest);
+    const name = withPlaceRemoved.slice(0,firstQuantity).replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g,'');
+    const remainder = rest.slice(firstQuantity).replace(/(?:하고|그리고|입니다|이에요|예요)|[\s,.;:!?에랑개]/g,'');
+    if(issue) return {issue};
+    if(!values.plt && !values.box && !values.layer) return {issue:'수량과 단위를 함께 말해 주세요. 예: 두 파렛트, 일곱 박스'};
+    if(remainder) return {issue:'한 자리의 품목과 수량만 말해 주세요. 소비기한은 칸에 직접 넣을 수 있어요.'};
+    return {name, values};
+  }
+
+  function oneEdit(a,b){
+    if(Math.abs(a.length-b.length)>1) return false;
+    let start = 0;
+    while(start<Math.min(a.length,b.length) && a[start]===b[start]) start++;
+    return a.slice(start+(a.length>=b.length?1:0))===b.slice(start+(b.length>=a.length?1:0));
+  }
+
+  function itemMatches(name){
+    const term = compact(name
+      .replace(/천\s*사\s*백|일\s*사\s*공\s*공/g,'1400')
+      .replace(/천\s*이\s*백|일\s*이\s*공\s*공/g,'1200')
+      .replace(/\d+\s*밀리(?:리터)?\s*$/,''));
+    if(!term) return {exact:[], related:[]};
+    const exact = aliases.filter(a=>a.forms.includes(term)).map(a=>a.item);
+    if(exact.length) return {exact, related:[]};
+    const related = aliases.filter(a=>a.forms.some(f=>(term.length>=2 && f.includes(term)) || (term.length>=5 && oneEdit(f,term)))).map(a=>a.item);
+    return {exact, related};
+  }
+
+  function show(id, message){
+    (id===null ? topStatus : rowStatus(id)).textContent = message;
+  }
+
+  function reveal(id){
+    const target = card(id);
+    if(search.value){
+      search.value = '';
+      search.dispatchEvent(new Event('input'));
+    }
+    const pane = target.closest('.pane');
+    if(pane.dataset.tab!==activeTab) document.querySelector(`.tab[data-tab="${pane.dataset.tab}"]`).click();
+    target.closest('.vendor').classList.remove('closed');
+    if(!target.classList.contains('open')) target.querySelector('.card-head').click();
+    requestAnimationFrame(()=>field(id,'place').scrollIntoView({block:'center',behavior:'smooth'}));
+  }
+
+  function fill(id, values, source){
+    const item = ITEMS.find(it=>it.id===id);
+    if(values.layer!==undefined && !item.layin){
+      show(source,'이 품목은 낱단 칸이 없어요. 파렛트나 박스로 불러 주세요.');
+      return;
+    }
+    reveal(id);
+    if(['plt','layer','box'].some(key=>field(id,key)?.value)){
+      show(id,'입력 중인 수량이 있어요. ＋로 먼저 추가하거나 칸을 비운 뒤 다시 말해 주세요.');
+      return;
+    }
+    draft = {id, old:Object.fromEntries(Object.keys(keys).map(key=>[key,field(id,key)?.value??'']))};
+    for(const [key,value] of Object.entries(values)) field(id,key).value = value;
+    card(id).classList.add('voice-draft');
+    cancelButton(id).hidden = false;
+    show(id,'음성 입력을 확인하고 오른쪽 ＋를 누르세요.');
+    topStatus.textContent = '';
+  }
+
+  function interpret(text, id){
+    const data = read(text);
+    if(data.issue){
+      show(id,`${data.issue} 들은 말: ${text.trim()}`);
+      return;
+    }
+    const {name, values} = data;
+    if(!name && id!==null){ fill(id,values,id); return; }
+    const {exact,related} = itemMatches(name);
+    if(exact.length===1){ fill(exact[0].id,values,id); return; }
+    const candidates = exact.length ? exact : related;
+    if(candidates.length && candidates.length<=8){
+      suggestion = {values, day:currentDay()};
+      choices.replaceChildren(...candidates.map(item=>{
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'voice-button';
+        button.dataset.id = item.id;
+        button.textContent = item.name;
+        return button;
+      }));
+      show(null,`들은 품목 「${name}」과 맞는 상품을 고르세요.`);
+      if(id!==null) show(id,'화면 위에서 일치하는 품목을 골라 주세요.');
+      choices.scrollIntoView({block:'nearest',behavior:'smooth'});
+      return;
+    }
+    show(id,name?`「${name}」의 품목을 찾지 못했어요. 제품명을 더 길게 말하거나 상품을 열고 수량만 말해 주세요.`:'품목 이름도 함께 말해 주세요.');
+  }
+
+  function clearDraft(restore){
+    if(!draft) return;
+    const {id,old} = draft;
+    draft = null;
+    if(restore) Object.entries(old).forEach(([key,value])=>{ const input = field(id,key); if(input) input.value = value; });
+    card(id).classList.remove('voice-draft');
+    cancelButton(id).hidden = true;
+    rowStatus(id).textContent = '';
+  }
+
+  function dismissChoices(){
+    choices.replaceChildren();
+    suggestion = null;
+  }
+
+  function start(id, button){
+    if(recording){
+      if(recording.button===button){
+        show(id,'음성을 확인하고 있어요…');
+        try{ recording.recognition.stop(); }catch(error){ recording.recognition.abort(); }
+      }else show(id,'녹음 중인 마이크를 한 번 더 눌러 마쳐 주세요.');
+      return;
+    }
+    if(draft){ reveal(draft.id); show(draft.id,'먼저 음성 입력을 ＋로 추가하거나 취소해 주세요.'); return; }
+    if(!Recognition){ show(id,'이 브라우저에서 음성 입력을 지원하지 않아요. Android에서는 Chrome으로 열어 보세요.'); return; }
+    dismissChoices();
+    if(id!==null) topStatus.textContent = '';
+    const recognition = new Recognition();
+    recognition.lang = 'ko-KR';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    const session = {recognition,button,id,day:currentDay(),text:'',error:'',timeout:null};
+    recording = session;
+    button.textContent = '듣기 종료';
+    button.setAttribute('aria-pressed','true');
+    show(id,id===null?'품목 이름과 수량을 말해 주세요.':'수량과 단위를 말해 주세요.');
+    recognition.onresult = event=>{
+      session.text = Array.from(event.results).filter(result=>result.isFinal).map(result=>result[0].transcript).join(' ');
+    };
+    recognition.onerror = event=>{
+      const messages = {
+        'not-allowed':'마이크 권한을 허용한 뒤 다시 눌러 주세요.',
+        'service-not-allowed':'이 브라우저에서 음성 서비스 사용이 차단되어 있어요.',
+        'audio-capture':'마이크를 사용할 수 없어요. 휴대전화의 마이크 설정을 확인해 주세요.',
+        'network':'음성 연결이 끊겼어요. 인터넷을 확인하고 다시 말해 주세요.',
+        'no-speech':'음성이 들리지 않았어요. 마이크를 눌러 다시 말해 주세요.',
+        'language-not-supported':'이 브라우저에서 한국어 음성 입력을 지원하지 않아요.'
+      };
+      session.error = messages[event.error] || '음성 입력이 중단됐어요. 다시 눌러 주세요.';
+    };
+    recognition.onend = ()=>{
+      if(recording!==session) return;
+      endRecording();
+      if(session.day!==currentDay() || document.hidden) return;
+      if(session.error || !session.text.trim()) show(id,session.error || '음성을 알아듣지 못했어요. 다시 말해 주세요.');
+      else interpret(session.text,id);
+    };
+    try{
+      recognition.start();
+      session.timeout = setTimeout(()=>{
+        if(recording!==session) return;
+        try{ recognition.stop(); }catch(error){ cancelRecording(); }
+      },12000);
+    }catch(error){
+      endRecording();
+      show(id,'마이크를 시작할 수 없어요. 권한과 브라우저 설정을 확인해 주세요.');
+    }
+  }
+
+  function endRecording(){
+    const session = recording;
+    if(!session) return;
+    recording = null;
+    clearTimeout(session.timeout);
+    session.button.textContent = '🎙 음성 입력';
+    session.button.setAttribute('aria-pressed','false');
+  }
+
+  function cancelRecording(){
+    if(!recording) return;
+    const {recognition,id} = recording;
+    endRecording();
+    recognition.abort();
+    show(id,'다시 마이크를 눌러 말해 주세요.');
+  }
+
+  globalButton.addEventListener('click',()=>start(null,globalButton));
+  choices.addEventListener('click',event=>{
+    const button = event.target.closest('button[data-id]');
+    if(!button || !suggestion || suggestion.day!==currentDay()) return;
+    const {values} = suggestion;
+    dismissChoices();
+    fill(Number(button.dataset.id),values,null);
+  });
+  document.getElementById('list').addEventListener('click',event=>{
+    const button = event.target.closest('[data-voice]');
+    if(button) start(Number(button.dataset.voice),button);
+    const cancel = event.target.closest('[data-voice-cancel]');
+    if(cancel) clearDraft(true);
+  });
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) cancelRecording(); });
+
+  return {
+    pending:id=>draft?.id===id,
+    accepted:()=>clearDraft(false),
+    confirmBeforeFinish(){
+      if(!draft) return true;
+      reveal(draft.id);
+      show(draft.id,'음성 입력을 ＋로 추가하거나 취소한 뒤 실사를 완료해 주세요.');
+      return false;
+    },
+    resetDay(){
+      cancelRecording();
+      clearDraft(true);
+      dismissChoices();
+      topStatus.textContent = '';
+    }
+  };
+})();
 </script>
 <script>
 (function(){
@@ -1114,7 +1429,9 @@ function connect(){
     Object.keys(timers).forEach(id=>{ clearTimeout(timers[id]); delete timers[id]; if(!state[id]) return; migrate(id); pend[id]=enc(id); });
     savePend();
   }
-  const was=curDay; curDay=dayEl.value||curDay; if(was!==curDay){ CALC=null; synced=false; } loadPend(); legacy={};   // 날짜 칸을 비워도 지금 날짜 유지
+  const was=curDay;
+  if(dayEl.value && dayEl.value!==was) voice.resetDay();
+  curDay=dayEl.value||curDay; if(was!==curDay){ CALC=null; synced=false; } loadPend(); legacy={};   // 날짜 칸을 비워도 지금 날짜 유지
   ITEMS.forEach(it=>{ dec(it.id, null); applying=true; try{ paint(it.id,false); }catch(e){ console.error(e); } finally{ applying=false; } });   // 그리기 오류가 나도 연결은 연다
   setSt('#bbb','연결 중…'); started=Date.now(); beat=0;
   es=new EventSource(base()+'.json');
@@ -1155,6 +1472,7 @@ const doneBtn=document.createElement('button'); doneBtn.id='doneBtn'; doneBtn.ty
 doneBtn.style.cssText='background:#2e7d32;color:#fff';
 document.querySelector('footer').appendChild(doneBtn);
 doneBtn.onclick=async()=>{
+  if(!voice.confirmBeforeFinish()) return;
   const pc=commitAllPending();   // ＋ 안 누른 숫자를 먼저 더한다
   if(pc.bad.length){ toast('소비기한이 틀려 더하지 못한 입력이 있습니다: '+pc.bad.join(', ')+' — 고친 뒤 ＋를 누르고 다시 완료를 눌러 주세요'); return; }
   await new Promise(r=>setTimeout(r,800));
@@ -1305,4 +1623,4 @@ watchNew();
 </script>
 </body>
 </html>
-<!-- v2026-12-20a -->
+<!-- v2026-12-23a -->
