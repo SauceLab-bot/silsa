@@ -27,6 +27,7 @@ main{padding:12px 16px 80px;max-width:760px;margin:0 auto}
 .opt{display:flex;gap:8px;margin-bottom:10px}
 .opt label{flex:1;font-size:12px;color:var(--sub);font-weight:600;min-width:0}
 .opt select{display:block;width:100%;margin-top:3px;padding:10px 8px;font-size:15px;font-weight:700;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.fl{display:flex;gap:8px;align-items:center;margin-bottom:12px}.fl span{flex:1;min-width:0;font-size:13px;color:#5b6270;overflow-wrap:anywhere}.fl button{padding:10px 12px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:14px;font-weight:600;white-space:nowrap}@media print{.fl{display:none!important}}
 .tools{display:flex;gap:8px;margin-bottom:12px}
 .tools button{flex:1;padding:10px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:14px;font-weight:600}
 .tools #go{background:#16181d;color:#fff;border-color:#16181d;flex:1.4}
@@ -141,6 +142,7 @@ body.mj #app{display:flex;flex-direction:column}body.mj #chips~*:not(#pm){order:
 <div id="sh"></div>
 <button id="last" hidden></button>
 <div id="app" hidden>
+ <div class="fl"><span id="fnm"></span><button id="re">다른 파일</button><button id="cl">파일 닫기</button></div>
  <div class="ph" id="ph"></div>
  <div class="opt"><label>보는 방법<select id="gm"><option value="">센터별 전체 (모든 납품처)</option><option value="목">GS 목요일 조</option><option value="금">GS 금요일 조</option><option value="고정">GS 고정 조 (직접 정함)</option></select></label></div>
  <div class="w" id="bad" hidden></div>
@@ -149,7 +151,7 @@ body.mj #app{display:flex;flex-direction:column}body.mj #chips~*:not(#pm){order:
  <div class="chips" id="chips"></div>
  <input id="q" placeholder="센터 이름 찾기">
  <div class="opt"><label id="etcopt">품목<select id="sg"><option value="">전체 품목</option><option value="etc">동원·위닝 등 (원웨이브 제외)</option><option value="ow">원웨이브만</option></select></label><label>같이 하는 인원<select id="sn"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label>내 번호<select id="sm"><option>1</option></select></label></div>
- <div class="tools"><button id="go">피킹 시작</button><button id="p1">인쇄</button><button id="p2">인쇄(센터별 새 장)</button><button id="re">다른 파일</button></div>
+ <div class="tools"><button id="go">피킹 시작</button><button id="p1">인쇄</button><button id="p2">인쇄(센터별 새 장)</button></div>
  <div id="rc"></div>
  <div id="pm" hidden></div><div id="list"></div>
 </div>
@@ -321,6 +323,10 @@ function shTrim(rows){const hi=rows.findIndex(r=>r&&r.includes('납품센터'));
 const shKey=n=>'f'+hash(String(n).normalize('NFC'));
 function shOther(n,t){const m=fmd(n),d=new Date(t-6*3600e3);return !!m&&(m[0]!==d.getMonth()+1||m[1]!==d.getDate())}
 const shList=M=>Object.entries(M||{}).filter(([,f])=>f&&f.sig).map(([k,f])=>({k,...f})).sort((a,b)=>b.t-a.t);
+// 열린 파일을 저절로 바꾸거나 닫을 때: 어제 연 파일은 닫고, 지난 날짜 파일은 그 뒤에 같이 보는 파일이 올라오면 바꾼다. 오늘 파일은 피킹 중일 수 있어 그대로 둔다
+function shNext(o,now,L){if(!o||o.w)return '';if(workday(o.t)!==workday(now))return L.length?'바꾸기':'닫기';return shOther(o.name,o.t)&&L.length&&L[0].t>o.t?'바꾸기':''}
+// 모두에게서 닫은 파일(x=닫은 시각, cs=지문)인가
+const shGone=(M,sig,t)=>!!sig&&Object.values(M||{}).some(f=>f&&f.x&&f.cs===sig&&f.x>t);
 /*같이열기끝*/
 let SF=[],CUR='',shStay=false,shBusy=false,SERR='';
 const shUrl=()=>RDB+'/r/'+lk()+'/pickfile/'+workday(Date.now());
@@ -330,10 +336,18 @@ async function shPut(){const o=lastGet();if(!o||!o.w||!lk())return;const data=JS
   await put('/rows/'+k+'.json',{sig,data});await put('/meta/'+k+'.json',{name:o.name,t:o.w,sig});const n=lastGet();if(n&&n.w===o.w)lastSave(n.rows,n.name,0,n.t)}
 async function shGet(f){const r=await fetch(shUrl()+'/rows/'+f.k+'.json',{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!d||d.sig!==f.sig||hash(d.data)!==d.sig)throw 0;return JSON.parse(d.data)}
 async function shSync(){if(shBusy)return;if(!lk()){SERR='이 휴대폰은 파일을 같이 열 수 없습니다. 실사앱을 받은 링크로 한 번 연 뒤 다시 여세요.';shUI();return}
-  shBusy=true;try{await shPut();const r=await fetch(shUrl()+'/meta.json',{cache:'no-store'});if(!r.ok)throw 0;SF=shList(await r.json());SERR='';
+  shBusy=true;try{await shPut();const r=await fetch(shUrl()+'/meta.json',{cache:'no-store'});if(!r.ok)throw 0;const M=await r.json();SF=shList(M);SERR='';
+    if(!$('#app').hidden&&!$('#mode').classList.contains('on')){const o=lastGet();if(shGone(M,CUR,o?o.t:0))shClose();else if(shNext(o,Date.now(),SF)==='바꾸기'){const f=SF[0];if(f.sig===CUR)lastSave(o.rows,o.name,0);else{const rows=await shGet(f);if(!$('#mode').classList.contains('on'))shOpen(rows,f.name,0)}}else if(shNext(o,Date.now(),SF)==='닫기'){shClose(1)}}
     if(SF.length&&$('#app').hidden&&!shStay){const rows=await shGet(SF[0]);if($('#app').hidden&&!shStay)shOpen(rows,SF[0].name,0)}}
   catch(e){SERR='파일을 같이 여는 연결이 안 됩니다. 인터넷이 되면 저절로 다시 합니다.'}shBusy=false;shUI()}
-function shUI(){const wait=$('#app').hidden,L=SF.filter(f=>wait||f.sig!==CUR);
+function shClose(keep){if(!keep)try{localStorage.removeItem(LAST)}catch(e){}RAW=[];G=[];CUR='';fname='';shStay=false;$('#app').hidden=true;$('#pick').hidden=false;$('#f').value='';$('#sum').textContent='피킹 파일을 열어 주세요';lastUI();shUI()}
+// 파일 닫기: 같이 보는 파일이면 모두에게서 닫는다. 적어 둔 완료 표시는 휴대폰에 남아 같은 파일을 다시 열면 돌아온다
+async function shEnd(){const f=SF.find(x=>x.sig===CUR);if(!f){shClose();shSync();return}
+  if(!confirm('모두 같이 보는 파일입니다.\n'+f.name+'\n\n모든 휴대폰에서 닫을까요?'))return;
+  while(shBusy)await new Promise(r=>setTimeout(r,100));shBusy=true;
+  try{const q=await fetch(shUrl()+'/meta/'+f.k+'.json',{method:'PUT',body:JSON.stringify({name:f.name,x:Date.now(),cs:f.sig})});if(!q.ok)throw 0}catch(e){alert('인터넷이 안 되어 닫지 못했습니다. 잠시 뒤 다시 눌러 주세요');shBusy=false;return}
+  shBusy=false;SF=SF.filter(x=>x.k!==f.k);shClose();shSync()}
+function shUI(){$('#fnm').textContent=fname;const wait=$('#app').hidden,L=SF.filter(f=>wait||f.sig!==CUR);
   $('#sh').innerHTML=(SERR?`<p>⚠ ${esc(SERR)}</p>`:'')+L.map(f=>`<button data-k="${f.k}"><b>${wait?'오늘 같이 보는 파일 열기':f.name===fname?'이 파일이 새로 바뀌었습니다 · 눌러서 열기':'다른 파일도 있습니다 · 눌러서 열기'}</b>${esc(f.name)}<small>${new Date(f.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})}에 올라옴</small></button>`).join('')+(wait&&!L.length&&!SERR?'<p>한 사람이 파일을 열면 여기서도 저절로 열립니다</p>':'')}
 function outTog(g,p){const L=outGet(),k=outKey(g),v=L[k];L[k]={on:v&&v.on?0:1,p,t:Date.now(),w:1};outSave();pmDraw();outSync()}
 async function rcLoad(){if(!RAW.length)return;const day=wday();let k='';try{k=localStorage.getItem('lk')||''}catch(e){}
@@ -468,11 +482,12 @@ $('#list').onclick=e=>{const c=e.target.closest('.c');if(c)openC(+c.dataset.i)};
 $('#p1').onclick=()=>{document.body.classList.remove('each');print()};
 $('#p2').onclick=()=>{document.body.classList.add('each');print()};
 $('#re').onclick=()=>{$('#app').hidden=true;$('#pick').hidden=false;$('#f').value='';shStay=true;lastUI();shUI();shSync()};
+$('#cl').onclick=shEnd;
 $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const f=SF.find(x=>x.k===b.dataset.k);if(!f)return;b.disabled=true;try{const rows=await shGet(f);shStay=false;shOpen(rows,f.name,0)}catch(x){alert('파일을 받지 못했습니다. 잠시 뒤 다시 눌러 주세요');shSync()}b.disabled=false};
 $('#last').onclick=()=>{const o=lastGet();if(o&&shOpen(o.rows,o.name,o.w)){shStay=false;$('#last').hidden=true}};
-{const o=lastGet();if(o&&workday(o.t)===workday(Date.now())){if(load(o.rows,o.name))CUR=hash(JSON.stringify(shTrim(o.rows)))}else lastUI();shSync()}
+{const o=lastGet();if(o&&workday(o.t)===workday(Date.now())&&(o.w||!shOther(o.name,o.t))){if(load(o.rows,o.name))CUR=hash(JSON.stringify(shTrim(o.rows)))}else lastUI();shSync()}
 setInterval(()=>{if(!document.hidden)shSync()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)shSync()});addEventListener('online',()=>shSync());
 </script>
-<!-- v2026-12-25d -->
+<!-- v2026-12-25e -->
 </body>
 </html>
