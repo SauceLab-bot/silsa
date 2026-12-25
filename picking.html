@@ -117,8 +117,9 @@ body.mj #app{display:flex;flex-direction:column}body.mj #chips~*:not(#pm){order:
 #mode.g #ml{display:flex;flex-direction:column}
 .r.g{cursor:default;flex:1 1 0;min-height:42px;max-height:88px;padding:3px 12px 3px 8px;gap:8px;border-left:8px solid transparent}
 .r.g.t-dw{border-left-color:#0b5cad}.r.g.t-wn{border-left-color:#1b7f3b;background:#f0f8f2}.r.g.t-yo{border-left-color:#d6336c;background:#fff2f6}
-.r.g .n{font-size:20px}.r.g .n i{font-size:11px;font-style:normal;color:#0b5cad;margin-left:6px}.r.g .t{flex:none;font-size:15px;font-weight:700;color:var(--sub)}
+.r.g .n{font-size:20px}.r.g .n i{font-size:11px;font-style:normal;color:#0b5cad;margin-left:6px}.r.g .t{flex:none;font-size:28px;line-height:1;font-weight:900;color:#16181d}.r.g.ok .t{color:#c9ced6}.r.g .n{overflow-wrap:anywhere}
 .pt{flex:none;align-self:stretch;min-width:68px;padding:0 8px;border:2.5px solid #16181d;border-radius:10px;background:#fff;color:#16181d;font-size:27px;line-height:1;font-weight:900}
+@media(max-width:380px){.pt{min-width:60px;padding:0 4px}}
 .pt.mi{border-color:#c62828;color:#c62828;background:#fff1f0}.pt small{display:block;font-size:12px;margin-top:3px}
 .pt.on{background:#1b7f3b;border-color:#1b7f3b;color:#fff}.r.g.ok{opacity:.55;background:#2a2d33}.r.g.ok .pt{background:#16181d;border-color:#000;color:#c9ced6}
 .bxs{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:10px 12px}.bxs summary{font-weight:700}.bxs select,.bxs input{width:100%;min-width:0;padding:10px 8px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:8px}.bxs button{padding:10px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:700;flex:none;margin-top:8px}
@@ -184,7 +185,7 @@ const num=x=>{const n=Number(String(x??'').replace(/,/g,'').trim()||0);return Nu
 // 화면 순서: 동원 → 위닝 → 요아정피치 → 요아정리치 → 미미네 라볶이(맨 밑)
 const isRabo=n=>n.includes('라볶이');
 const rank=n=>isRabo(n)?4:/요아정/.test(n)?(/리치/.test(n)?3:2):n.startsWith('위닝)')?1:0;
-const short=n=>nkey(n).replace(/500ml$/i,'').replace('(제로)','').replace('테이크얼라이브-','').replace('덴마크드링킹-','덴마크 ').replace('페를레디솔레-','').replace('공차-피치우롱티','공차 피치우롱').replace('공차-레몬자스민티','공차 레몬자스민').replace('요아정-','요아정 ').replace(/^라면조리기미미네매콤라볶이.*/,'미미네 라볶이').replace('커피디카페인블랙','디카페인').replace('헤이즐넛블랙커피','헤이즐넛').replace('블랙커피','블랙').replace('아이스티','');
+const short=n=>nkey(n).replace(/500ml$/i,'').replace('(제로)','').replace('테이크얼라이브-','').replace('덴마크드링킹-','덴마크 ').replace('페를레디솔레-','').replace('공차-피치우롱티','공차 피치우롱').replace('공차-레몬자스민티','공차 레몬자스민').replace('요아정-','요아정 ').replace(/^라면조리기미미네매콤라볶이.*/,'미미네 라볶이').replace('커피디카페인블랙','디카페인').replace('헤이즐넛블랙커피','헤이즐넛').replace('블랙커피','블랙').replace('아이스티','').replace('1400바닐라라떼','1400바닐라');
 const tone=n=>/요아정/.test(n)?'t-yo':n.startsWith('동원)')?'t-dw':n.startsWith('위닝)')?'t-wn':'';
 const is1200=n=>nkey(n).startsWith('1200');
 // {품목:나머지 박스} → {품목:조 이름}. day '목'|'금'|'고정'
@@ -504,6 +505,6 @@ $('#last').onclick=()=>{const o=lastGet();if(o&&shOpen(o.rows,o.name,o.w)){shSta
 {const o=lastGet();if(o&&workday(o.t)===workday(Date.now())&&(o.w||!shOther(o.name,o.t))){if(load(o.rows,o.name))CUR=hash(JSON.stringify(shTrim(o.rows)))}else lastUI();shSync()}
 setInterval(()=>{if(!document.hidden)shSync()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)shSync()});addEventListener('online',()=>shSync());
 </script>
-<!-- v2026-12-25g -->
+<!-- v2026-12-25h -->
 </body>
 </html>
