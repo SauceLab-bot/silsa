@@ -179,7 +179,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /*조계산*/
 // 품목별 [파렛트 적재, 한 단 박스] (실사앱 값, 공차는 선작업처럼 10)
-const PACK={"테이크얼라이브-쿨망고(제로)500ml":[64,8],"테이크얼라이브-쿨스위티자몽(제로)500ml":[64,8],"덴마크드링킹-레몬500ml":[64,8],"덴마크드링킹-자몽청포도500ml":[64,8],"요아정-리치500ml":[78,13],"요아정-피치500ml":[78,13],"카멜마일드라떼(450ml*24)":[80,null],"1400라떼500ml":[64,8],"1400블랙커피500ml":[64,8],"1400바닐라라떼500ml":[64,8],"1400커피디카페인블랙500ml":[64,8],"1400헤이즐넛블랙커피500ml":[64,8],"1200납작복숭아아이스티500ml":[54,9],"1200레몬아이스티500ml":[54,9],"1200샤인머스캣아이스티500ml":[54,9],"알파CD레몬500ML":[48,null],"매일한끼스윗콘(3*10)":[84,null],"유미의세포들세포깡70g":[42,null],"공차-피치우롱티500ml":[63,10],"공차-레몬자스민티500ml":[63,10],"페를레디솔레-레몬스파클링500ml":[48,8],"페를레디솔레-블루베리스파클링500ml":[48,8],"페를레디솔레레몬캔디150G":[117,13],"프라임-블루라즈베리500ml":[56,8],"프라임-스트로베리워터멜론500ml":[56,8],"프라임-키위베리향(MLB한정판)500ml":[56,8],"프라임하이드레이션아이스팝(12입)":[60,null],"옥수수밀크":[231,21],"남쏨타이오렌지":[240,24],"땡모반수박주스":[250,25],"네슬레마일로초코200ML":[125,18],"대만여주차590ml":[48,8],"브레드노래나오는캔디12G":[32,null],"메이플스토리노래나오는캔디12g":[32,null],"씨케이스트롱브렌드500g":[160,null],"어라운지브라운너티500g(10입)":[60,null],"터키힐메이플크림쿠키200g":[60,null],"유니콘폼마쉬멜로42g":[114,null],"스위티하트마쉬멜로45g":[114,null],"비이)킨더카드2p":[384,null],"리퀴드데스-마운틴스파클링워터355ml":[100,null],"리퀴드데스-세버드라임스파클링워터355ml":[100,null],"리퀴드데스-루트비어향스파클링워터355ml":[100,null],"리퀴드데스-킬러콜라향스파클링워터355ml":[100,null],"요뽀끼치즈컵떡볶이120g":[48,8],"요뽀끼짜장컵떡볶이120g":[48,8],"요뽀끼매콤달콤컵떡볶이140g":[48,8],"방수밴드":[40,null],"방수우의(블랙)":[30,null],"개뻬로(닭고기&치즈껌)":[54,null],"초박형콘돔":[32,null],"소담미고구마바23g*10":[30,null],"소담미단호박바23g*10":[30,null],"촉촉한꿀고구마말랭이60g":[56,8],"(Yellow)쫀득한고구마스틱60g":[100,10],"이집트골든데이츠":[40,null],"크리켓라이터미니(10*50)":[48,null],"크리켓라이터퓨전(10g*50)":[48,null],"매운맛해물수제비":[42,null],"라면조리기미미네매콤라볶이290g":[30,null],"황금가찹쌀누룽지700g":[48,null],"전갱이포오리지날맛":[168,14],"전갱이포스파이시":[168,14],"대파크래커":[40,null],"네슬레크런치밀크70g":[30,null],"닭다리모양초콜릿":[30,null],"어라운지콜롬비아디카페인":[32,null],"메밀면":[112,null]};
+const PACK={"곡물단백질쉐이크":[48,6],"초코단백질쉐이크":[48,6],"공차차이티라떼350m":[91,null],"3시15분오리지널밀크티350ml":[91,null],"3시15분로스티드밀크티350ml":[91,null],"테이크얼라이브-쿨망고(제로)500ml":[64,8],"테이크얼라이브-쿨스위티자몽(제로)500ml":[64,8],"덴마크드링킹-레몬500ml":[64,8],"덴마크드링킹-자몽청포도500ml":[64,8],"요아정-리치500ml":[78,13],"요아정-피치500ml":[78,13],"카멜마일드라떼(450ml*24)":[80,null],"1400라떼500ml":[64,8],"1400블랙커피500ml":[64,8],"1400바닐라라떼500ml":[64,8],"1400커피디카페인블랙500ml":[64,8],"1400헤이즐넛블랙커피500ml":[64,8],"1200납작복숭아아이스티500ml":[54,9],"1200레몬아이스티500ml":[54,9],"1200샤인머스캣아이스티500ml":[54,9],"알파CD레몬500ML":[48,null],"매일한끼스윗콘(3*10)":[84,null],"유미의세포들세포깡70g":[42,null],"공차-피치우롱티500ml":[63,10],"공차-레몬자스민티500ml":[63,10],"페를레디솔레-레몬스파클링500ml":[48,8],"페를레디솔레-블루베리스파클링500ml":[48,8],"페를레디솔레레몬캔디150G":[117,13],"프라임-블루라즈베리500ml":[56,8],"프라임-스트로베리워터멜론500ml":[56,8],"프라임-키위베리향(MLB한정판)500ml":[56,8],"프라임하이드레이션아이스팝(12입)":[60,null],"옥수수밀크":[231,21],"남쏨타이오렌지":[240,24],"땡모반수박주스":[250,25],"네슬레마일로초코200ML":[125,18],"대만여주차590ml":[48,8],"브레드노래나오는캔디12G":[32,null],"메이플스토리노래나오는캔디12g":[32,null],"씨케이스트롱브렌드500g":[160,null],"어라운지브라운너티500g(10입)":[60,null],"터키힐메이플크림쿠키200g":[60,null],"유니콘폼마쉬멜로42g":[114,null],"스위티하트마쉬멜로45g":[114,null],"비이)킨더카드2p":[384,null],"리퀴드데스-마운틴스파클링워터355ml":[100,null],"리퀴드데스-세버드라임스파클링워터355ml":[100,null],"리퀴드데스-루트비어향스파클링워터355ml":[100,null],"리퀴드데스-킬러콜라향스파클링워터355ml":[100,null],"요뽀끼치즈컵떡볶이120g":[48,8],"요뽀끼짜장컵떡볶이120g":[48,8],"요뽀끼매콤달콤컵떡볶이140g":[48,8],"방수밴드":[40,null],"방수우의(블랙)":[30,null],"개뻬로(닭고기&치즈껌)":[54,null],"초박형콘돔":[32,null],"소담미고구마바23g*10":[30,null],"소담미단호박바23g*10":[30,null],"촉촉한꿀고구마말랭이60g":[56,8],"(Yellow)쫀득한고구마스틱60g":[100,10],"이집트골든데이츠":[40,null],"크리켓라이터미니(10*50)":[48,null],"크리켓라이터퓨전(10g*50)":[48,null],"매운맛해물수제비":[42,null],"라면조리기미미네매콤라볶이290g":[30,null],"황금가찹쌀누룽지700g":[48,null],"전갱이포오리지날맛":[168,14],"전갱이포스파이시":[168,14],"대파크래커":[40,null],"네슬레크런치밀크70g":[30,null],"닭다리모양초콜릿":[30,null],"어라운지콜롬비아디카페인":[32,null],"메밀면":[112,null]};
 const nkey=n=>{n=String(n).replace(/\s+/g,'');const m=n.match(/^[^()]+\)(.+)$/);return m?m[1]:n};
 const num=x=>{const n=Number(String(x??'').replace(/,/g,'').trim()||0);return Number.isFinite(n)?n:NaN};
 // 화면 순서: 동원 → 위닝 → 요아정피치 → 요아정리치 → 미미네 라볶이(맨 밑)
@@ -237,6 +237,10 @@ function fmd(n){n=String(n);const m=n.match(/(?:^|\D)(?:20)?\d{2}[.\-_](\d{1,2})
 // '파레트' 칸: GS 목·금 파일은 1파렛트 박스 수(30~117), 다른 파일은 파렛트 수(0.12). 앞의 것일 때만 쓴다
 function pltOk(L){const v=L.filter(x=>x!==null&&x!==undefined&&x!=='').map(Number);return v.length>0&&v.every(x=>Number.isInteger(x)&&x>=10)}
 function dayOf(f){const m=fmd(f);const d=m?new Date(new Date().getFullYear(),m[0]-1,m[1]):new Date();return d.getDay()===4?'목':'금'}
+// 출고 칸이 비면 발주에서 미출을 뺀 만큼만 나간다 (12/25 바닐라 전량 미출이 피킹 물량으로 나온 일)
+const outQ=(out,ord,miss)=>out!==null&&out!==undefined&&String(out).trim()!==''?out:(Number(ord)||0)-(Number(miss)||0);
+// 품목별 미출 합계 → 알림 줄
+const missNote=L=>{const m=new Map();for(const r of L)if(r.miss>0)m.set(r.n,(m.get(r.n)||0)+r.miss);return [...m].map(([n,q])=>`미출 ${short(n)} ${q.toLocaleString()}박스 · 피킹하지 않음`)};
 /*파일읽기끝*/
 // 칸 이름은 앞뒤 빈칸을 떼고, 수량 칸은 화면 표시가 아니라 원래 숫자로 읽는다
 function table(sh){const o={header:1,defval:null,blankrows:true},a=XLSX.utils.sheet_to_json(sh,{...o,raw:false}),z=XLSX.utils.sheet_to_json(sh,{...o,raw:true});
@@ -254,7 +258,7 @@ function load(rows,name){
   RAW=[];date='';fname=String(name||'');
   for(const r of rows.slice(hi+1)){ if(!r||!r[iC]||!r[iN])continue;
     if(!date&&r[iD])date=String(r[iD]).slice(0,10);
-    RAW.push({v:String(r[iV]),c:String(r[iC]),b:String(r[iB]??''),n:String(r[iN]),e:r[iE]?String(r[iE]).slice(0,10):'',q:num(iG>=0?r[iG]:r[iQ]??r[iO]),miss:num(r[iM])||0,plt:iP>=0?num(r[iP])||0:0})}
+    RAW.push({v:String(r[iV]),c:String(r[iC]),b:String(r[iB]??''),n:String(r[iN]),e:r[iE]?String(r[iE]).slice(0,10):'',q:num(iG>=0?r[iG]:iQ>=0?outQ(r[iQ],r[iO],r[iM]):r[iO]),miss:num(r[iM])||0,plt:iP>=0?num(r[iP])||0:0})}
   if(!RAW.length){alert('품목 줄이 없는 파일입니다');return}
   key='pick2:'+(date||'f'+hash(fname+JSON.stringify(RAW.map(r=>[r.c,r.b,r.q]))));SK='';
   const s=st();gm=s._gm!==undefined?s._gm:(iG>=0||(RAW.some(r=>r.v==='GS')&&[4,5].includes(new Date(wday()+'T12:00').getDay()))?dayOf(fname):'');jo=s._jo||'';filt='';
@@ -264,6 +268,7 @@ function apply(){BAD=[];NAMES=[];JOMAP={};
   if(gm){if(gm==='고정'&&!FIX)seedFix();const x=split(RAW,gm,st()._keep||[],FIX);G=x.centers;BAD=x.bad;NAMES=x.names;JOMAP=x.jo;if(!NAMES.includes(jo))jo=NAMES[0]||''}
   else{const m=new Map();for(const r of RAW){const k=r.v+'|'+r.c;if(!m.has(k))m.set(k,{v:r.v,c:r.c,items:[]});m.get(k).items.push({b:r.b,n:r.n,e:r.e,q:r.q||0,miss:r.miss})}G=[...m.values()]}
   if(RC&&RC.list){const bar={};for(const r of RAW)bar[nkey(r.n)]=r.b;BAD=BAD.concat(addRc(G,Object.values(RC.list),gm?JOMAP:null,bar));if(gm)NAMES=[...new Set([...NAMES,...G.flatMap(g=>g.items.map(i=>i.jo))])]}
+  BAD=BAD.concat(missNote(RAW));
   // 센터는 가나다순, 납품처 순서는 파일 그대로
   const vo=[...new Set(G.map(g=>g.v))];G.sort((a,b)=>vo.indexOf(a.v)-vo.indexOf(b.v)||byName(a.c,b.c));
   for(const g of G){ g.tot=g.items.reduce((s,i)=>s+i.q,0);
@@ -505,6 +510,6 @@ $('#last').onclick=()=>{const o=lastGet();if(o&&shOpen(o.rows,o.name,o.w)){shSta
 {const o=lastGet();if(o&&workday(o.t)===workday(Date.now())&&(o.w||!shOther(o.name,o.t))){if(load(o.rows,o.name))CUR=hash(JSON.stringify(shTrim(o.rows)))}else lastUI();shSync()}
 setInterval(()=>{if(!document.hidden)shSync()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)shSync()});addEventListener('online',()=>shSync());
 </script>
-<!-- v2026-12-25h -->
+<!-- v2026-12-25i -->
 </body>
 </html>
