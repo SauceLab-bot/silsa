@@ -27,7 +27,8 @@ main{padding:12px 16px 80px;max-width:760px;margin:0 auto}
 .opt{display:flex;gap:8px;margin-bottom:10px}
 .opt label{flex:1;font-size:12px;color:var(--sub);font-weight:600;min-width:0}
 .opt select{display:block;width:100%;margin-top:3px;padding:10px 8px;font-size:15px;font-weight:700;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-.fl{display:flex;gap:8px;align-items:center;margin-bottom:12px}.fl span{flex:1;min-width:0;font-size:13px;color:#5b6270;overflow-wrap:anywhere}.fl button{padding:10px 12px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:14px;font-weight:600;white-space:nowrap}@media print{.fl{display:none!important}}
+.see{display:block;width:100%;margin:10px 0;padding:16px;border:2px solid #2457c5;border-radius:12px;background:#2457c5;color:#fff;font-size:17px;font-weight:700}.see small{display:block;font-size:13px;font-weight:500;margin-top:4px}@media print{.see{display:none!important}}
+.fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.fl b{display:block;font-size:14px}.fl b.on{color:#1b7a3d}.fl b.no{color:#b3261e}.fl #snd{flex-basis:100%;background:#2457c5;color:#fff;border-color:#2457c5;padding:13px}.fl button{flex:1}.fl span{flex:0 0 100%;min-width:0;font-size:13px;color:#5b6270;overflow-wrap:anywhere}.fl button{padding:10px 12px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:14px;font-weight:600;white-space:nowrap}@media print{.fl{display:none!important}}
 .tools{display:flex;gap:8px;margin-bottom:12px}
 .tools button{flex:1;padding:10px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:14px;font-weight:600}
 .tools #go{background:#16181d;color:#fff;border-color:#16181d;flex:1.4}
@@ -139,10 +140,11 @@ body.mj #app{display:flex;flex-direction:column}body.mj #chips~*:not(#pm){order:
 <header><nav class="appnav" style="display:flex;gap:6px;margin:0 0 8px"><a href="silsa-share.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">실사</a><a href="ipgo.html" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">입고</a><span style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:#fff;color:#16181d;">피킹지</span><a href="ipgo.html#go=prep" style="flex:1;text-align:center;padding:9px 0;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;">선작업</a></nav><h1>대선 피킹지</h1><div class="sum" id="sum">피킹 파일을 열어 주세요</div></header>
 <main>
 <label class="pick" id="pick">피킹 엑셀 파일 열기<input type="file" id="f" accept=".xlsx,.xls"></label>
+<button id="see0" class="see">같이 보기<small>다른 휴대폰에서 연 오늘 파일을 엽니다</small></button>
 <div id="sh"></div>
 <button id="last" hidden></button>
 <div id="app" hidden>
- <div class="fl"><span id="fnm"></span><button id="re">다른 파일</button><button id="cl">파일 닫기</button></div>
+ <div class="fl"><span id="fnm"></span><button id="snd" hidden>모두에게 보내기</button><button id="see">같이 보기</button><button id="re">다른 파일</button><button id="cl">파일 닫기</button></div>
  <div class="ph" id="ph"></div>
  <div class="opt"><label>보는 방법<select id="gm"><option value="">센터별 전체 (모든 납품처)</option><option value="목">GS 목요일 조</option><option value="금">GS 금요일 조</option><option value="고정">GS 고정 조 (직접 정함)</option></select></label></div>
  <div class="w" id="bad" hidden></div>
@@ -347,7 +349,19 @@ async function shEnd(){const f=SF.find(x=>x.sig===CUR);if(!f){shClose();shSync()
   while(shBusy)await new Promise(r=>setTimeout(r,100));shBusy=true;
   try{const q=await fetch(shUrl()+'/meta/'+f.k+'.json',{method:'PUT',body:JSON.stringify({name:f.name,x:Date.now(),cs:f.sig})});if(!q.ok)throw 0}catch(e){alert('인터넷이 안 되어 닫지 못했습니다. 잠시 뒤 다시 눌러 주세요');shBusy=false;return}
   shBusy=false;SF=SF.filter(x=>x.k!==f.k);shClose();shSync()}
-function shUI(){$('#fnm').textContent=fname;const wait=$('#app').hidden,L=SF.filter(f=>wait||f.sig!==CUR);
+// 같이 보기: 지금 바로 받아 연다. 하나면 열고, 여럿이면 고르게 한다
+async function shSee(){if(!lk()){alert('이 휴대폰은 아직 연결되지 않았습니다. 실사앱을 받은 링크로 한 번 연 뒤 다시 여세요.');return}
+  while(shBusy)await new Promise(r=>setTimeout(r,100));const was=CUR;await shSync();if(SERR){alert(SERR);return}
+  if(!SF.length){alert('아직 같이 보는 파일이 없습니다.\n\n파일을 연 휴대폰에서 "모두에게 보내기"를 눌러 주세요.');return}
+  if(SF.length>1){if(CUR===was||$('#app').hidden)$('#re').onclick();return}
+  if(!$('#app').hidden&&CUR===SF[0].sig){if(was===CUR)alert('이미 같이 보는 파일입니다.');return}
+  try{const f=SF[0],rows=await shGet(f);shStay=false;shOpen(rows,f.name,0)}catch(e){alert('파일을 받지 못했습니다. 잠시 뒤 다시 눌러 주세요')}}
+// 모두에게 보내기: 이 휴대폰에서만 보던 파일을 같이 보는 파일로 올린다
+async function shSend(){const o=lastGet(),n=Date.now();if(!lk()){alert('이 휴대폰은 아직 연결되지 않았습니다. 실사앱을 받은 링크로 한 번 연 뒤 다시 여세요.');return}
+  if(!o){alert('파일을 다시 열어 주세요');return}
+  if(shOther(o.name,n)&&!confirm('오늘 날짜 파일이 아닙니다.\n'+o.name+'\n\n모든 휴대폰에서 열까요?'))return;
+  while(shBusy)await new Promise(r=>setTimeout(r,100));lastSave(shTrim(o.rows),o.name,n,o.t);await shSync();if(SERR)alert('지금은 보내지 못했습니다. 인터넷이 되면 저절로 보냅니다.')}
+function shUI(){const op=!$('#app').hidden,mine=SF.some(f=>f.sig===CUR),wt=op&&!mine&&!!(lastGet()||{}).w;$('#see0').hidden=op;$('#snd').hidden=mine||wt;$('#fnm').innerHTML=esc(fname)+(mine?'<b class="on">✓ 같이 보는 중</b>':wt?'<b>모두에게 보내는 중…</b>':'<b class="no">이 휴대폰에서만 보는 중</b>');const wait=$('#app').hidden,L=SF.filter(f=>wait||f.sig!==CUR);
   $('#sh').innerHTML=(SERR?`<p>⚠ ${esc(SERR)}</p>`:'')+L.map(f=>`<button data-k="${f.k}"><b>${wait?'오늘 같이 보는 파일 열기':f.name===fname?'이 파일이 새로 바뀌었습니다 · 눌러서 열기':'다른 파일도 있습니다 · 눌러서 열기'}</b>${esc(f.name)}<small>${new Date(f.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})}에 올라옴</small></button>`).join('')+(wait&&!L.length&&!SERR?'<p>한 사람이 파일을 열면 여기서도 저절로 열립니다</p>':'')}
 function outTog(g,p){const L=outGet(),k=outKey(g),v=L[k];L[k]={on:v&&v.on?0:1,p,t:Date.now(),w:1};outSave();pmDraw();outSync()}
 async function rcLoad(){if(!RAW.length)return;const day=wday();let k='';try{k=localStorage.getItem('lk')||''}catch(e){}
@@ -482,12 +496,12 @@ $('#list').onclick=e=>{const c=e.target.closest('.c');if(c)openC(+c.dataset.i)};
 $('#p1').onclick=()=>{document.body.classList.remove('each');print()};
 $('#p2').onclick=()=>{document.body.classList.add('each');print()};
 $('#re').onclick=()=>{$('#app').hidden=true;$('#pick').hidden=false;$('#f').value='';shStay=true;lastUI();shUI();shSync()};
-$('#cl').onclick=shEnd;
+$('#cl').onclick=shEnd;$('#see').onclick=$('#see0').onclick=shSee;$('#snd').onclick=shSend;
 $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const f=SF.find(x=>x.k===b.dataset.k);if(!f)return;b.disabled=true;try{const rows=await shGet(f);shStay=false;shOpen(rows,f.name,0)}catch(x){alert('파일을 받지 못했습니다. 잠시 뒤 다시 눌러 주세요');shSync()}b.disabled=false};
 $('#last').onclick=()=>{const o=lastGet();if(o&&shOpen(o.rows,o.name,o.w)){shStay=false;$('#last').hidden=true}};
 {const o=lastGet();if(o&&workday(o.t)===workday(Date.now())&&(o.w||!shOther(o.name,o.t))){if(load(o.rows,o.name))CUR=hash(JSON.stringify(shTrim(o.rows)))}else lastUI();shSync()}
 setInterval(()=>{if(!document.hidden)shSync()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)shSync()});addEventListener('online',()=>shSync());
 </script>
-<!-- v2026-12-25e -->
+<!-- v2026-12-25f -->
 </body>
 </html>
