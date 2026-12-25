@@ -119,6 +119,7 @@ body.mj #app{display:flex;flex-direction:column}body.mj #chips~*:not(#pm){order:
 .r.g.t-dw{border-left-color:#0b5cad}.r.g.t-wn{border-left-color:#1b7f3b;background:#f0f8f2}.r.g.t-yo{border-left-color:#d6336c;background:#fff2f6}
 .r.g .n{font-size:20px}.r.g .n i{font-size:11px;font-style:normal;color:#0b5cad;margin-left:6px}.r.g .t{flex:none;font-size:15px;font-weight:700;color:var(--sub)}
 .pt{flex:none;align-self:stretch;min-width:68px;padding:0 8px;border:2.5px solid #16181d;border-radius:10px;background:#fff;color:#16181d;font-size:27px;line-height:1;font-weight:900}
+.pt.mi{border-color:#c62828;color:#c62828;background:#fff1f0}.pt small{display:block;font-size:12px;margin-top:3px}
 .pt.on{background:#1b7f3b;border-color:#1b7f3b;color:#fff}.r.g.ok{opacity:.55;background:#2a2d33}.r.g.ok .pt{background:#16181d;border-color:#000;color:#c9ced6}
 .bxs{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:10px 12px}.bxs summary{font-weight:700}.bxs select,.bxs input{width:100%;min-width:0;padding:10px 8px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:8px}.bxs button{padding:10px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:700;flex:none;margin-top:8px}
 .kr{display:flex;gap:8px;align-items:center}.kr b{margin-left:auto}.kr span{flex:1}.kr select{flex:1}#bad{border:1px solid #f5c6bd;border-radius:10px;margin-bottom:10px}
@@ -203,12 +204,13 @@ function split(rows,day,keep,fix){const m=new Map(),bad=[];
   const jo=groups(tot,day,fix),centers=[];
   for(const [c,L] of m){const A=[],Z=[];for(const i of L.values()){
       if(i.full)A.push({b:i.b,n:i.n,e:'',miss:0,jo:'만재',q:i.full*i.plt,parts:[['p',i.full+' PLT',i.full*i.plt]]});
-      if(i.rem){const d=i.u?Math.floor(i.rem/i.u):0,l=i.rem-d*(i.u||0),P=[];if(d)P.push(['d',d+'단',d*i.u]);if(l)P.push(['n',(d?'+':'')+l,l]);Z.push({b:i.b,n:i.n,e:'',miss:0,jo:jo[i.n],q:i.rem,parts:P})}}
+      if(i.rem){Z.push({b:i.b,n:i.n,e:'',miss:0,jo:jo[i.n],q:i.rem,parts:partsOf(i.rem,i.u)})}}
     if(A.length||Z.length)centers.push({v:'GS',c,items:A.sort(ord).concat(Z.sort(ord))})}
   const ns=fix&&day==='고정'?['만재',...fix.names]:JORD,ex=new Set(centers.flatMap(c=>c.items.map(i=>i.jo)));
   return{centers,names:[...ns.filter(n=>ex.has(n)),...(ex.has('그 외')&&!ns.includes('그 외')?['그 외']:[])],jo,bad}}
 const ckey=(v,c)=>v+'|'+String(c).replace(/[★\s]/g,'');
-const partsOf=(q,u)=>{const d=u?Math.floor(q/u):0,l=q-d*(u||0),P=[];if(d)P.push(['d',d+'단',d*u]);if(l)P.push(['n',(d?'+':'')+l,l]);return P};
+// 낱이 한 단의 절반을 넘으면 한 단을 더 놓고 빼는 쪽이 빠르다: 1단+6 → 2단−2
+const partsOf=(q,u)=>{let d=u?Math.floor(q/u):0,l=q-d*(u||0);const P=[];if(d&&l>u/2)return [['d',d+1+'단',(d+1)*u],['n','−'+(u-l),l-u]];if(d)P.push(['d',d+'단',d*u]);if(l)P.push(['n',(d?'+':'')+l,l]);return P};
 // 인수증 박스를 그 센터의 나머지 수량에 더한다. 만재 수와 조 나누기는 그대로. mode: 조별이면 jo(품목→조), 아니면 null
 function addRc(G,list,jo,bar){const bad=[];
   for(const x of list){if(!Number.isInteger(x.q)||x.q<1){bad.push(`인수증 수량 이상: ${x.c} ${x.n}`);continue}if(jo&&x.v!=='GS')continue;
@@ -409,9 +411,9 @@ function pmDraw(){const on=!!gm&&jo==='만재';document.body.classList.toggle('m
   const O=outGet();for(const r of L){const v=O[outKey(r.g)];r.o=v&&v.on?v:null}const od=L.filter(r=>r.o),P=L.reduce((a,r)=>a+r.p,0),D=[...T.values()].reduce((a,t)=>a+t.d,0);
   $('#pm').innerHTML=L.length?`<div class="pms">만재 <b>${P}</b> 파렛트 · ${L.length}개 센터${D?` · 준비 ${D}`:''}<div class="pmo${od.length===L.length?' all':''}">출고 <b>${od.reduce((a,r)=>a+r.p,0)}</b> / ${P} · ${od.length===L.length?'모두 나감':`남은 센터 ${L.length-od.length}곳`}</div>${OERR?`<small>⚠ ${esc(OERR)}</small>`:''}</div><table><thead><tr><th class="ra">지역</th><th class="ce">센터</th>${N.map(k=>`<th>${esc(short(T.get(k).n).replace(/^1[24]00/,'').replace('바닐라라떼','바닐라'))}</th>`).join('')}<th>합계</th><th class="ot">출고</th></tr><tr class="sum"><td colspan="2" class="ce">합계</td>${N.map(k=>`<td>${T.get(k).p}</td>`).join('')}<td>${P}</td><td></td></tr></thead><tbody>${L.map((r,x)=>`<tr class="${x&&L[x-1].a!==r.a?'gap':''}${N.every(k=>!r.c[k]||r.c[k].ok)?' ok':''}${r.o?' out':''}">${x&&L[x-1].a===r.a?'':`<td class="ra" rowspan="${A(r.a).length}">${r.a<REG.length?REG[r.a][0]:'기타'}${A(r.a).length>1?`<b>${A(r.a).reduce((a,y)=>a+y.p,0)}</b>`:''}</td>`}<td class="ce">${esc(plain(r.g.c))}${r.g.c.includes('★')?'<i>★</i>':''}</td>${N.map(k=>{const c=r.c[k];return c?`<td class="n${c.ok?' on':''}${c.p>1?' m':''}" data-i="${G.indexOf(r.g)}" data-j="${c.j}">${c.p}</td>`:'<td></td>'}).join('')}<td class="t">${r.p}</td><td class="ot" data-i="${G.indexOf(r.g)}" data-p="${r.p}" role="checkbox" aria-checked="${!!r.o}" aria-label="${esc(plain(r.g.c))} 출고"><span>${r.o?'✓':''}</span>${r.o?`<small>${r.o.p!==r.p?`⚠${r.o.p}→${r.p}`:new Date(r.o.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})}</small>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="pms">만재로 나가는 파렛트가 없습니다</div>';
   $('#list').innerHTML='';return true}
-function rev(all){const g=G[cur],L=its(g).map(j=>g.items[j]),P=L.flatMap(i=>i.parts),n=t=>P.filter(p=>p[0]===t).reduce((a,p)=>a+(t==='n'?p[2]:parseInt(p[1])),0),pl=n('p'),d=n('d'),l=n('n');revAll=all;
+function rev(all){const g=G[cur],L=its(g).map(j=>g.items[j]),P=L.flatMap(i=>i.parts),n=t=>P.filter(p=>p[0]===t).reduce((a,p)=>a+(t==='n'?Math.max(p[2],0):parseInt(p[1])),0),pl=n('p'),d=n('d'),l=n('n'),mi=P.reduce((a,p)=>a+Math.max(-p[2],0),0);revAll=all;
   const v=vis(),left=v.filter(i=>!isDone(G[i],st())).length;
-  $('#rh').innerHTML=`<div class="a"><span>✔ 검수 · ${esc(jo)}</span><span>${left?'남은 센터 '+left:'모두 끝'}</span></div><div class="b"><b>${esc(plain(g.c))}${g.c.includes('★')?' ★':''}</b><b class="q">${gt(g)}<small>박스</small></b></div><div class="s">${[pl&&pl+' PLT',d&&d+'단',l&&'낱 '+l].filter(Boolean).join(' + ')} · ${L.length}품목</div>`;
+  $('#rh').innerHTML=`<div class="a"><span>✔ 검수 · ${esc(jo)}</span><span>${left?'남은 센터 '+left:'모두 끝'}</span></div><div class="b"><b>${esc(plain(g.c))}${g.c.includes('★')?' ★':''}</b><b class="q">${gt(g)}<small>박스</small></b></div><div class="s">${[pl&&pl+' PLT',d&&d+'단',l&&'낱 '+l].filter(Boolean).join(' + ')}${mi?' − 빼기 '+mi:''} · ${L.length}품목</div>`;
   $('#rl').innerHTML=L.map(i=>`<div class="v ${tone(i.n)}"><span class="n">${esc(short(i.n))}${i.rq?`<u>인수증 ${i.rq} 포함</u>`:''}</span><span class="p">${i.parts.length>1||i.parts[0][0]!=='n'?esc(i.parts.map(p=>p[1]).join(' ')):''}</span><b>${i.q}</b></div>`).join('');
   $('#mode').classList.add('fin','rev');$('#rl').scrollTop=0}
 // 한 센터씩 보는 화면
@@ -424,10 +426,10 @@ function renderC(){const g=G[cur],s=st(),v=vis(),pos=v.indexOf(cur);$('#mode').c
   const rl=rcOf(g);$('#mr').hidden=!rl.length;$('#mr').textContent=rl.length?rcLine(g,rl):'';
   const w=warns(g);$('#mw').hidden=!w.length;$('#mw').textContent=w.length?'⚠ '+w.join('  ·  '):'';
   $('#ml').innerHTML=its(g).map(j=>{const it=g.items[j],ok=okI(g,j,s);
-    if(it.parts)return `<div class="r g ${tone(it.n)}${ok?' ok':''}" data-j="${j}"><span class="n">${esc(short(it.n))}${scanOn&&canScan(it)&&!ok?'<i>바코드</i>':''}${it.rq?`<u>인수증 ${it.rq} 포함</u>`:''}</span>${it.jo==='만재'||it.parts.length>1||it.parts[0][0]==='d'?`<span class="t">${it.q}</span>`:''}${it.parts.map(p=>`<button class="pt${s[K(g,j)+p[0]]?' on':''}" data-p="${p[0]}">${esc(p[1])}</button>`).join('')}</div>`;
+    if(it.parts)return `<div class="r g ${tone(it.n)}${ok?' ok':''}" data-j="${j}"><span class="n">${esc(short(it.n))}${scanOn&&canScan(it)&&!ok?'<i>바코드</i>':''}${it.rq?`<u>인수증 ${it.rq} 포함</u>`:''}</span>${it.jo==='만재'||it.parts.length>1||it.parts[0][0]==='d'?`<span class="t">${it.q}</span>`:''}${it.parts.map(p=>`<button class="pt${p[2]<0?' mi':''}${s[K(g,j)+p[0]]?' on':''}" data-p="${p[0]}">${esc(p[1])}${p[2]<0?'<small>빼기</small>':''}</button>`).join('')}</div>`;
     return `<div class="r${ok?' ok':''}" data-j="${j}"><span class="k">✓</span><span class="n">${esc(it.n)}<small>${esc(it.b)}${it.e?' · '+esc(it.e):''}${it.miss?' · 미출 '+it.miss:''}${it.rq?' · 인수증 '+it.rq+' 포함':''}</small></span>${scanOn&&canScan(it)&&!ok?'<span class="sc">바코드</span>':''}<span class="q">${it.q}</span></div>`}).join('');
   prog()}
-function prog(){const g=G[cur],s=st(),J=its(g),T=gt(g);let dn=0,db=0;J.forEach(j=>{if(okI(g,j,s))dn++;for(const p of PT(g.items[j]))if(s[K(g,j)+p[0]])db+=p[2]});
+function prog(){const g=G[cur],s=st(),J=its(g),T=gt(g);let dn=0,db=0;J.forEach(j=>{if(okI(g,j,s))dn++;let x=0;for(const p of PT(g.items[j]))if(s[K(g,j)+p[0]])x+=p[2];db+=Math.min(Math.max(x,0),g.items[j].q)});
   $('#mp').textContent=(gm?jo+' · ':'')+`${dn} / ${J.length} 품목 · ${db} / ${T} 박스`+(grp&&!gm?(grp==='ow'?' · 원웨이브만':' · 원웨이브 제외'):'');$('#mb').style.width=(T?db/T*100:0)+'%'}
 function nextOf(i,dir,onlyOpen){const v=vis(),s=st();if(!v.length)return -1;let p=v.indexOf(i);
   if(onlyOpen){const k=v.find(k=>k!==i&&rcOf(G[k]).length&&!isDone(G[k],s));if(k!==undefined)return k}
@@ -502,6 +504,6 @@ $('#last').onclick=()=>{const o=lastGet();if(o&&shOpen(o.rows,o.name,o.w)){shSta
 {const o=lastGet();if(o&&workday(o.t)===workday(Date.now())&&(o.w||!shOther(o.name,o.t))){if(load(o.rows,o.name))CUR=hash(JSON.stringify(shTrim(o.rows)))}else lastUI();shSync()}
 setInterval(()=>{if(!document.hidden)shSync()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)shSync()});addEventListener('online',()=>shSync());
 </script>
-<!-- v2026-12-25f -->
+<!-- v2026-12-25g -->
 </body>
 </html>
