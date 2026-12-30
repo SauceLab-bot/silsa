@@ -109,6 +109,31 @@ footer button{flex:1; padding:13px 0; border:none; border-radius:10px; font-size
 .voice-feedback{padding:0 12px}
 .voice-choices{display:flex; flex-wrap:wrap; gap:6px; padding-bottom:6px}
 .voice-draft .spot-row input{border-color:#4f46e5; background:#eef2ff}
+/* 걸으며 부르기: 글자는 크고 진하게 */
+#walkStart{display:block; width:calc(100% - 28px); margin:8px 14px; min-height:54px; border:none; border-radius:12px; background:#1565c0; color:#fff; font:inherit; font-size:20px; font-weight:800}
+#walk{position:fixed; inset:0; z-index:60; background:#fff; color:#000; overflow:auto; padding:12px 14px calc(24px + env(safe-area-inset-bottom))}
+#walk[hidden]{display:none}
+#walk button{min-height:54px; border:2px solid #000; border-radius:12px; background:#fff; color:#000; font:inherit; font-size:19px; font-weight:800; padding:8px 12px}
+#walk button.go{background:#1565c0; border-color:#1565c0; color:#fff}
+.w-top{display:flex; gap:8px; align-items:center}
+.w-st{flex:1; font-size:20px; font-weight:800}
+.w-st.live{color:#c62828}
+.w-warn{margin-top:10px; padding:10px 12px; border-radius:10px; background:#fff3cd; font-size:17px; font-weight:700; line-height:1.4}
+.w-now{padding:18px 0 8px}
+.w-name{font-size:36px; font-weight:900; line-height:1.2; word-break:keep-all}
+.w-qty{font-size:32px; font-weight:900; color:#1565c0; margin-top:4px}
+.w-sum{font-size:28px; font-weight:800; margin-top:6px}
+.w-ok{color:#1b7a2f}
+.w-bad{color:#c62828}
+.w-ask{border:3px solid #1565c0; border-radius:14px; padding:12px; margin:8px 0; display:flex; flex-wrap:wrap; gap:8px}
+.w-ask p{flex:1 0 100%; margin:0 0 4px; font-size:24px; font-weight:800; line-height:1.35; word-break:keep-all}
+.w-heard{font-size:18px; font-weight:600; line-height:1.5; margin:8px 0 14px}
+.w-btns{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px}
+#walk .w-btns button{padding:8px 4px; font-size:18px}
+.w-list{margin-top:16px}
+.w-list div{display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid #bbb; padding:10px 0; font-size:21px; font-weight:800}
+.w-list small{display:block; font-size:18px; font-weight:700}
+.w-list b{white-space:nowrap}
 .spot-add{border:none; border-radius:8px; background:var(--accent); color:#fff; font-size:20px; line-height:1; font-weight:bold; cursor:pointer}
 .pl-btns{display:flex; flex-wrap:wrap; gap:6px; margin:4px 0}
 .pl-btns:empty{display:none}
@@ -166,11 +191,13 @@ body.midonly .vendor.closed .cards{display:block}
   <input id="q" type="search" placeholder="상품명 검색…" style="flex:1; min-width:0">
   <button type="button" id="voiceStart" class="voice-button" aria-pressed="false">🎙 음성 입력</button>
 </div>
+<button type="button" id="walkStart">🚶 걸으며 부르기</button>
 <div class="voice-feedback">
   <div id="voiceStatus" class="voice-status" role="status"></div>
   <div id="voiceChoices" class="voice-choices"></div>
 </div>
 <div id="list"></div>
+<div id="walk" hidden></div>
 <div class="notice">
 ※ <b>품목을 탭하면 입력창이 펼쳐집니다</b> (다른 품목은 자동으로 접힘). 입력이 끝난 품목은 줄 오른쪽에 ✓와 수량이 표시됩니다.<br>
 ※ <b>상단 탭</b>으로 동원 · 위닝 · 원웨이브 · 나머지를 오갑니다. 탭마다 입력 진척(예 3/7)이 표시됩니다.<br>
@@ -221,7 +248,7 @@ ITEMS.forEach(it => state[it.id] = {
   sp: {},           // 자리 줄: {키: {p,n,l,b,d,t}}
   d6:null, d5:null, d4:null, d3:null, d2:null, d1:null, nb2:null
 });
-const APP_VER = '2026-12-31a';  // 파일 끝 주석 <!-- v… -->과 같게. 화면 머리에 v12-09a처럼 보임 (새로고침 확인용)
+const APP_VER = '2026-12-31b';  // 파일 끝 주석 <!-- v… -->과 같게. 화면 머리에 v12-09a처럼 보임 (새로고침 확인용)
 document.getElementById('ver').textContent = 'v' + APP_VER.slice(5);
 const LOC = {};  // 품목명(locKey) → 지난번 기록 {places:[{p,...}]} (작업 4가 채움)
 
@@ -794,6 +821,199 @@ async function saveWorkbook(wb, fname){
   catch(e){ toast('저장 실패'); }
 }
 
+/* CALL-LOGIC-START */
+// 걸으며 부르기: 들은 글 → 품목·수량(hear), 부른 순서대로 넣고 맞춰 보기(flow). 화면·마이크와 떨어져 있어 시험할 수 있다
+// 수량을 계산재고에 맞춰 고치는 일은 하지 않는다. 틀리면 '다시 확인'으로만 남긴다
+const callLogic = items => {
+  const VA = {'라떼':7,'바닐라라떼':9,'바닐라':9,'블랙':8,'블랙커피':8,'디카페인':10,'디카페인블랙':10,'커피디카페인블랙':10,'헤이즐넛':11,'헤이즐럿':11,'헤이즐넛블랙':11,'헤이즐넛블랙커피':11,
+ '쿨망고':0,'망고':0,'테이크얼라이브망고':0,'쿨자몽':1,'스위티자몽':1,'쿨스위티자몽':1,'자몽':[1,3],'자몽청포도':3,'청포도':3,'청포도자몽':3,'덴마크레몬':2,'드링킹레몬':2,'동원레몬':2,'레몬':[2,13,15],'덴마크':[2,3],
+ '요아정리치':4,'리치':4,'요아정피치':5,'피치':[5,18],'요아정':[4,5],'카멜':6,'카멜라떼':6,'마일드라떼':6,'카멜마일드라떼':6,
+ '납작복숭아':12,'납작':12,'복숭아':12,'레몬아이스티':13,'1200레몬':13,'1200레몬아이스티':13,'샤인머스캣':14,'샤인머스켓':14,'샤인':14,'아이스티':[12,13,14],'알파씨디':15,'알파시디':15,'알파cd':15,'알파cd레몬':15,'스윗콘':16,'매일한끼':16,'세포깡':17,'유미의세포들':17,
+ '피치우롱':18,'공차피치우롱':18,'공차피치':18,'피치울롱':18,'우롱':18,'레몬자스민':19,'레몬재스민':19,'공차레몬자스민':19,'공차레몬':19,'자스민':19,'공차':[18,19],'레몬스파클링':20,'블루베리스파클링':21,'블루베리':21,'스파클링':[20,21],'페를레':[20,21,22],'레몬캔디':22,
+ '블루라즈베리':23,'스트로베리워터멜론':24,'스트로베리':24,'키위베리':25,'프라임':[23,24,25,26],'아이스팝':26,'옥수수밀크':61,'옥수수':[61,58,59],'남쏨타이':62,'남솜타이':62,'쏨타이':62,'땡모반':63,'땡모반수박':63,'마일로':71,'마일로초코':71,
+ '여주차':27,'브레드캔디':28,'브레드노래':28,'메이플캔디':29,'메이플스토리':29,'노래나오는캔디':[28,29],'스트롱브렌드':30,'씨케이':30,'브라운너티':31,'어라운지':[31,67],'메이플크림쿠키':32,'터키힐':32,'유니콘':33,'스위티하트':34,'마쉬멜로':[33,34],'마시멜로':[33,34],'킨더카드':35,'킨더':35,
+ '리퀴드데스마운틴':36,'마운틴':36,'세버드라임':37,'루트비어':38,'킬러콜라':39,'리퀴드데스':[36,37,38,39],'요뽀끼치즈':40,'치즈떡볶이':40,'치즈컵떡볶이':40,'요뽀끼짜장':41,'짜장':41,'짜장떡볶이':41,'짜장컵떡볶이':41,'요뽀끼매콤달콤':42,'매콤달콤':42,'매콤달콤컵떡볶이':42,'요뽀끼':[40,41,42],'떡볶이':[40,41,42],
+ '방수밴드':43,'밴드':43,'강력밴드':43,'방수우의':44,'우의':44,'우비':44,'개뻬로닭고기':45,'개뻬로오리고기':47,'개뻬로':[45,47],'콘돔':46,'초박형콘돔':46,'고구마바':48,'단호박바':49,'고구마말랭이':50,'말랭이':50,'고구마스틱':51,'고구마':[48,50,51,60],'데이츠':52,'이집트':52,'크리켓미니':53,'라이터미니':53,'크리켓퓨전':54,'라이터퓨전':54,'크리켓':[53,54],'라이터':[53,54],
+ '해물수제비':55,'수제비':55,'미미네':56,'미미네라볶이':56,'라볶이':56,'누룽지':57,'찹쌀누룽지':57,'군옥수수':58,'노랑옥수수':59,'순수고구마':60,'대파크래커':64,'대파':64,'크런치밀크':65,'크런치':65,'닭다리':66,'닭다리초콜릿':66,'콜롬비아':67,'콜롬비아디카페인':67,'001':68,'002':69,'메밀면':70,'메밀':70,'전갱이포':[72,73],'전갱이':[72,73],'전갱이포오리지날':72,'전갱이포스파이시':73,'전갱이오리지날':72,'전갱이스파이시':73,
+ '차이티라떼':74,'차이티':74,'공차차이티라떼':74,'오리지널밀크티':75,'로스티드밀크티':76,'로스티드':76,'밀크티':[75,76],'곡물쉐이크':77,'곡물단백질쉐이크':77,'라라스윗곡물':77,'초코쉐이크':78,'초코단백질쉐이크':78,'라라스윗초코':78,'라라스윗':[77,78],'단백질쉐이크':[77,78],'쉐이크':[77,78]};
+  const byId = new Map(items.map(i=>[i.id,i]));
+  const norm = s => String(s).normalize('NFKC').toLowerCase()
+    .replace(/천\s*사\s*백/g,'1400').replace(/천\s*이\s*백/g,'1200').replace(/[^0-9a-z가-힣]/g,'')
+    .replace(/라[테때태]/g,'라떼').replace(/럿/g,'넛').replace(/개[빼뻬페삐]로/g,'개뻬로').replace(/오리지널/g,'오리지날').replace(/소프트/g,'').replace(/켓/g,'캣').replace(/크리캣/g,'크리켓')
+    .replace(/팔레트|파레트|파렛트|빠레트|빠렛트|팔렛트|팔레뜨|파레뜨|피엘티|plt/g,'파렛트').replace(/[낱낫낟낮]단/g,'단').replace(/[낱낫낟낮]?(?:박스|box)/g,'박스').replace(/500ml|350ml/g,'')
+    .replace(/(파렛트|단|박스)(?:하고|에)/g,'$1').replace(/(파렛트|단|박스)(?:입니다|이에요|예요|이요|요)$/,'$1');
+  // 부르는 이름 → 품목들. 여러 품목이면 묻고, 빈 목록은 우리 표에서 뺀 품목
+  const names = new Map(), addName = (k,ids) => { k = norm(k); if(k.length>1) names.set(k,ids); };
+  for(const i of items){ addName(i.name,[i.id]); addName(i.name.replace(/\(.*?\)/g,''),[i.id]); const t=i.name.split('-')[1]; if(t) addName(t.replace(/\(.*?\)/g,''),[i.id]); }
+  for(const k in VA){
+    const L = [].concat(VA[k]).filter(i=>byId.has(i)); addName(k,L);
+    if(L.length===1 && L[0]>=7 && L[0]<=11 && !/^1/.test(k)) addName('1400'+k,L);
+    if(L.length===1 && L[0]>=12 && L[0]<=14 && !/^1/.test(k)) addName('1200'+k,L);
+  }
+  const keys = [...names.keys()].sort((a,b)=>b.length-a.length);
+
+  const D = '영일이삼사오육칠팔구', ONE = ['','한','두','세','네','다섯','여섯','일곱','여덟','아홉'], TEN = ['','열','스물','서른','마흔','쉰','예순','일흔','여든','아흔'];
+  const sino = n => { if(!n) return '영'; let r=''; for(const [v,u] of [[100,'백'],[10,'십'],[1,'']]){ const q=Math.floor(n/v)%10; if(q) r += (q===1&&u ? '' : D[q])+u; } return r; };
+  const nat = n => n===20 ? '스무' : n<100 ? TEN[Math.floor(n/10)]+ONE[n%10] : sino(n);
+  const NUM = new Map(); for(let n=999; n>0; n--){ NUM.set(sino(n),n); if(n<100) NUM.set(nat(n),n); }
+  NUM.set('하나',1); NUM.set('둘',2); NUM.set('셋',3); NUM.set('넷',4); NUM.set('스물',20);
+  const num = s => s===undefined ? 0 : /^\d+$/.test(s) ? Number(s) : NUM.has(s) ? NUM.get(s) : null;
+
+  const CMD = {undo:'취소 취소해 아니 아니야 아니요 아니에요 틀려 틀렸어 지워', next:'다음 다음품목 끝 품목끝 합계', stop:'그만 그만할게 종료', yes:'네 예 응 맞아 맞아요 맞습니다', add:'더해 더하기 더해요 더해줘'};
+  const cmds = new Map(Object.entries(CMD).flatMap(([c,v])=>v.split(' ').map(w=>[w,c])));
+
+  // 창고에 있을 수 있는 수량인가
+  function fits(id, n, l, b){
+    const i = byId.get(id), bpl = Number(i.bpl0)||0;
+    if(l && !(i.layin && bpl)) return false;
+    return n<=60 && (!n || i.plt>0) && l<=(Number(i.lay0)||12) && b<=(bpl ? Math.max(24,bpl*3) : 999);
+  }
+  const entry = (ids, n, l, b, weak) => {
+    const ok = ids.filter(id=>fits(id,n,l,b));
+    return ok.length ? {k:'entry', ids:ok, n, l, b, weak} : {k:'again', why:'수량이 이상해요'};
+  };
+
+  function strict(s, cur){
+    const parse = rest => {
+      const m = /^(?:([0-9가-힣]+?)파렛트)?(?:([0-9가-힣]+?)단)?(?:([0-9가-힣]+?)박스)?$/.exec(rest);
+      if(!m) return null; const q = m.slice(1).map(num); return q.includes(null) ? null : q;
+    };
+    for(const k of keys) if(s.startsWith(k)){
+      const ids = names.get(k), rest = s.slice(k.length).replace(/^의(?=.)/,''), q = parse(rest);
+      if(!q) continue;
+      if(!ids.length) return {k:'unknown', name:k};
+      if(!rest) return {k:'item', ids, weak:false};
+      return q.some(Boolean) ? entry(ids, ...q, false) : null;
+    }
+    const q = s && parse(s);
+    if(!q || !q.some(Boolean)) return null;
+    return cur===null || cur===undefined ? {k:'noname'} : entry([cur], ...q, false);
+  }
+
+  // 정확히 안 맞으면, 부를 수 있는 말 가운데 소리(자모)가 가장 가까운 것을 찾는다. 두 번째와 차이가 작으면 되묻는다
+  const J = s => s.normalize('NFD');
+  const say10 = {'십일':'시빌','십이':'시비','십삼':'십쌈','십사':'십싸','십오':'시보','십육':'심뉵'};
+  const plt = n => { const a=sino(n), t=Object.keys(say10).reduce((x,k)=>x.replace(k,say10[k]),a); return [...new Set([a,t,String(n),nat(n)])].map(x=>J(x+'파렛트')); };
+  const nums = (max,f) => [[0,['']], ...Array.from({length:max},(_,i)=>[i+1,f(i+1)])];
+  const groups = new Map(); for(const [k,ids] of names){ const g=ids.join(); if(!groups.has(g)) groups.set(g,[]); groups.get(g).push(J(k)); }
+  const slotName = [...groups].map(([g,w])=>[g,w]);
+  const slotQ = [nums(30,plt), nums(12,n=>[nat(n),String(n),sino(n)].map(x=>J(x+'단'))), nums(24,n=>[nat(n),String(n),sino(n)].map(x=>J(x+'박스')))];
+  function adv(row, w, s){
+    for(let c=0; c<w.length; c++){
+      const n = [row[0]+1];
+      for(let i=0; i<s.length; i++) n.push(Math.min(row[i+1]+1, n[i]+1, row[i]+(w[c]===s[i]?0:1)));
+      row = n;
+    }
+    return row;
+  }
+  const rev = s => [...s].reverse().join('');
+  const least = rows => rows[0].map((_,i)=>Math.min(...rows.map(r=>r[i])));
+  function near(s, cur){
+    const t = J(s); if(t.length<5 || t.length>70) return null;
+    const slots = [cur===null||cur===undefined ? slotName : [['cur',['']], ...slotName], ...slotQ];
+    const zero = Array.from({length:t.length+1},(_,i)=>i);
+    const F = [zero]; const each = (sl,row,str,f) => sl.map(([,ws])=>least(ws.map(w=>adv(row,f(w),str))));
+    const fw = slots.map((sl,k)=>{ const r = each(sl,F[k],t,x=>x); F.push(least(r)); return r; });
+    const B = []; let row = zero; const tr = rev(t);
+    for(let k=slots.length-1; k>=0; k--){ B[k] = row; if(k) row = least(each(slots[k],row,tr,rev)); }
+    let margin = Infinity; const pick = [];
+    slots.forEach((sl,k)=>{
+      const c = sl.map(([v],i)=>[Math.min(...fw[k][i].map((x,j)=>x+B[k][t.length-j])), v]).sort((a,b)=>a[0]-b[0]);
+      pick.push(c[0][1]); margin = Math.min(margin, c[1][0]-c[0][0]);
+    });
+    return {pick, margin, cost:F[slots.length].at(-1)/t.length};
+  }
+
+  function hear(text, cur=null){
+    const raw = String(text||'').normalize('NFC').replace(/[^0-9a-zA-Z가-힣]/g,'');
+    if(!raw) return {k:'noise'};
+    if(cmds.has(raw)) return {k:'cmd', c:cmds.get(raw)};
+    const s = norm(text), a = strict(s,cur); if(a) return a;
+    const r = near(s,cur), unit = /파렛트|단|박스/.test(s);
+    if(!r || r.cost>.45) return unit && s.length<=20 ? {k:'again', why:'못 알아들었어요'} : {k:'noise'};
+    const [g,n,l,b] = r.pick;
+    if(r.cost>.3 || r.margin<1) return {k:'again', why:'못 알아들었어요'};
+    if(g==='') return {k:'unknown', name:s};
+    const ids = g==='cur' ? [cur] : g.split(',').map(Number);
+    if(!n && !l && !b) return g==='cur' ? {k:'noise'} : {k:'item', ids, weak:true};
+    return entry(ids,n,l,b,true);
+  }
+  // 휴대폰이 여러 후보를 주면: 제대로 읽힌 첫 후보를 쓰되, 다른 후보가 다른 수량이면 되묻는다
+  function hearAll(texts, cur){
+    const all = texts.map(t=>{ const c=hear(t,cur); return c; }), good = all.filter(r=>r.k==='cmd' || ((r.k==='entry'||r.k==='item') && !r.weak));
+    if(!good.length) return all[0] || {k:'noise'};
+    const g = good[0], id = r => JSON.stringify([r.k,r.c,r.ids,r.n,r.l,r.b]);
+    return g.k!=='cmd' && good.some(r=>id(r)!==id(g)) ? Object.assign({},g,{weak:true}) : g;
+  }
+
+  const LABEL = {0:'쿨망고',1:'스위티자몽',2:'동원 레몬',3:'자몽청포도',4:'리치',5:'요아정 피치',7:'1400라떼',8:'1400블랙',9:'1400바닐라',10:'1400디카페인',11:'1400헤이즐넛',12:'납작복숭아',13:'1200레몬',14:'샤인머스캣',18:'피치우롱',19:'레몬자스민',20:'레몬스파클링',21:'블루베리',22:'레몬캔디',61:'옥수수밀크',62:'남쏨타이',63:'땡모반',71:'마일로',74:'차이티라떼',75:'오리지널 밀크티',76:'로스티드 밀크티'};
+  const label = id => LABEL[id] || byId.get(id).name.replace(/\([^)]*\)/g,'').replace(/\d+\s*(?:ml|g|p)(?:\*\d+)?\s*$/i,'').trim();
+  const qty = q => [q.n&&sino(q.n)+' 파렛트', q.l&&nat(q.l)+' 단', q.b&&(q.b<100?nat(q.b):sino(q.b))+' 박스'].filter(Boolean).join(' ');
+
+  // api: total(id) spots(id) status(id)→{k,diff} add(id,q)→key del(id,key) clear(id)
+  function flow(api){
+    let cur = null, pend = null, stopped = false, last = null; const log = [], seen = [];
+    const mark = id => { const r = api.status(id); return r.k==='ok' ? '맞음' : r.k==='diff' || r.k==='again' ? '다시 확인' : '합계 '+(api.total(id)||0); };
+    const leave = () => cur===null || !log.some(x=>x.id===cur) ? '' : label(cur)+' '+mark(cur)+'. ';
+    const go = id => { const s = cur!==null && cur!==id ? leave() : ''; cur = id; return s; };
+    function ask(){
+      if(pend.t==='weak') return label(pend.id)+(pend.q ? ' '+qty(pend.q) : '')+', 맞아요?';
+      if(pend.t==='which') return '어느 것이에요? '+(pend.ids.length<=4 ? pend.ids.map(label).join(', ') : '화면에서 골라 주세요');
+      return label(pend.id)+', 이미 센 '+api.total(pend.id)+'박스가 있어요. 더할까요? 새로 세려면 화면을 눌러 주세요';
+    }
+    const hold = p => { pend = p; return ask(); };
+    function put(id, q, sure){
+      if(!sure && !seen.includes(id) && api.spots(id)) return hold({t:'old', id, q});
+      const before = go(id); pend = null;
+      if(!seen.includes(id)) seen.push(id);
+      if(!q) return before+label(id);
+      log.push({id, key:api.add(id,q), q}); last = {id, q};
+      return before+label(id)+' '+qty(q)+(api.status(id).k==='ok' ? '. 맞음' : '');
+    }
+    const take = (ids, q, weak) => ids.length>1 ? hold({t:'which', ids, q}) : weak ? hold({t:'weak', id:ids[0], q}) : put(ids[0], q);
+    function choose(id){ return pend && pend.t==='which' && pend.ids.includes(id) ? put(id, pend.q) : ''; }
+    function tap(c){
+      if(c==='undo'){
+        if(pend){ pend = null; return '넣지 않았어요'; }
+        const x = log.pop(); if(!x) return '지울 것이 없어요';
+        api.del(x.id, x.key); cur = x.id; last = null; return label(x.id)+' '+qty(x.q)+' 지웠어요';
+      }
+      if(c==='yes' && pend && pend.t==='weak') return put(pend.id, pend.q);
+      if(c==='add' && pend && pend.t==='old') return put(pend.id, pend.q, true);
+      if(c==='new' && pend && pend.t==='old'){ const {id,q} = pend; api.clear(id); return put(id, q, true); }
+      if(c==='next' || c==='stop'){
+        if(pend) return ask();
+        const s = leave(); cur = null; last = null;
+        if(c==='next') return s || '품목을 불러 주세요';
+        stopped = true; const ks = view().list.map(r=>r.k), n = k => ks.filter(x=>k.includes(x)).length, rest = ks.length-n(['ok','diff','again']);
+        return s+'맞음 '+n(['ok'])+', 다시 확인 '+n(['diff','again'])+(rest ? ', 비교 못 함 '+rest : '');
+      }
+      return pend ? ask() : '';
+    }
+    function input(texts){
+      const r = hearAll(texts, pend && pend.id!==undefined ? pend.id : cur);
+      if(r.k==='cmd') return tap(r.c);
+      if(r.k==='noise') return '';
+      if(r.k==='again') return pend ? ask() : r.why+'. 다시 불러 주세요';
+      if(r.k==='unknown') return '목록에 없는 품목이에요';
+      if(r.k==='noname') return pend ? ask() : '품목 이름부터 불러 주세요';
+      const q = r.k==='entry' ? {n:r.n, l:r.l, b:r.b} : null;
+      if(pend && pend.t==='which'){
+        const ids = r.ids.filter(i=>pend.ids.includes(i)); return ids.length===1 && !r.weak ? put(ids[0], q||pend.q) : ask();
+      }
+      if(pend && pend.t==='old') return ask();
+      if(pend && !(r.ids.length===1 && r.ids[0]===pend.id)) return ask();   // 앞의 것을 말없이 버리지 않는다
+      return take(r.ids, q || (pend ? pend.q : null), r.weak);
+    }
+    function view(){
+      return {cur, last, pend, stopped, lines:log.length, list:seen.filter(id=>log.some(x=>x.id===id)).map(id=>{ const s = api.status(id); return {id, name:label(id), total:api.total(id)||0, k:s.k, diff:s.diff===undefined ? null : s.diff}; })};
+    }
+    return {input, tap, choose, view, ask:()=>pend ? ask() : ''};
+  }
+  return {hear, hearAll, flow, label, qty};
+};
+/* CALL-LOGIC-END */
+
 const voice = (() => {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const globalButton = document.getElementById('voiceStart');
@@ -1085,6 +1305,95 @@ const voice = (() => {
     }
   };
 })();
+/* 걸으며 부르기 화면: 듣기 → 넣기 → 읽어 주기 → 다시 듣기. 읽어 주는 동안에는 마이크를 끈다 (제 목소리를 듣지 않게) */
+const walk = (() => {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition, synth = window.speechSynthesis;
+  const $ = id => document.getElementById(id), box = $('walk');
+  const logic = callLogic(ITEMS), link = () => window.callApi || null;
+  const api = {
+    total: id => { const c = calc(id); return c ? c.total : null; },
+    spots: id => spotsOf(id).length,
+    status: id => { const a = link(); return a && a.ready() ? a.midOf(id) : {k:'none', diff:null}; },
+    add: (id, q) => addSpot(id, {p:'', n:q.n, l:q.l, b:q.b, d:null, t:Date.now()}),
+    del: (id, key) => delSpot(id, key),
+    clear: id => { const a = link(); if(a) a.recount(id, true); }
+  };
+  let f = null, on = false, turn = 0, rec = null, state = '', heard = '', said = '', fails = 0, quick = 0, lock = null, day = '', timer = null;
+
+  function paint(){
+    if(!f) return;
+    const v = f.view(), p = v.pend, a = link(), now = p && p.id!==undefined ? p.id : v.cur;
+    const r = now===null || now===undefined ? null : v.list.find(x=>x.id===now);
+    const btn = (c,t,cls) => '<button type="button" data-w="'+c+'" class="'+(cls||'')+'">'+t+'</button>';
+    const mark = x => x.k==='ok' ? '<b class="w-ok">✓ 맞음</b>' : x.k==='diff' ? '<b class="w-bad">다시 확인 '+(x.diff>0?'+':'−')+fmt(Math.abs(x.diff))+'</b>' : x.k==='again' ? '<b class="w-bad">다시 확인</b>' : '<b>비교 못 함</b>';
+    let q = '';
+    if(p) q = '<div class="w-ask"><p>'+esc(f.ask())+'</p>'+(p.t==='weak' ? btn('yes','맞아요','go')+btn('undo','아니에요') : p.t==='old' ? btn('add','더하기','go')+btn('new','비우고 새로 세기')+btn('undo','넣지 않기') : p.ids.map(i=>'<button type="button" data-id="'+i+'">'+esc(logic.label(i))+'</button>').join('')+btn('undo','넣지 않기'))+'</div>';
+    box.innerHTML = '<div class="w-top"><span class="w-st '+(state==='듣는 중'?'live':'')+'">'+esc(state)+'</span>'+(on ? btn('pause','잠깐 멈춤') : v.stopped ? '' : btn('resume','다시 듣기','go'))+btn('close','닫기')+'</div>'
+      +(a && a.ready() ? '' : '<div class="w-warn">저장소에 연결되지 않아 전에 센 수량과 계산재고를 볼 수 없습니다. 부른 수량은 휴대폰에 남고, 맞는지는 비교하지 못합니다.</div>')
+      +'<div class="w-now"><div class="w-name">'+(now===null || now===undefined ? (v.stopped ? '끝났습니다' : '품목과 수량을 불러 주세요') : esc(logic.label(now)))+'</div>'
+      +(v.last && !p ? '<div class="w-qty">'+esc([v.last.q.n&&v.last.q.n+' 파렛트', v.last.q.l&&v.last.q.l+' 단', v.last.q.b&&v.last.q.b+' 박스'].filter(Boolean).join(' '))+'</div>' : '')
+      +(r ? '<div class="w-sum">합계 '+fmt(r.total)+'박스'+(r.k==='ok' ? ' '+mark(r) : '')+'</div>' : '')+'</div>'
+      +q+'<div class="w-heard">'+(heard ? '들은 말: '+esc(heard) : '예: 망고, 이십 파렛트, 여섯 단, 다섯 박스')+(said && !p ? '<br>'+esc(said) : '')+'</div>'
+      +(v.stopped ? '' : '<div class="w-btns">'+btn('undo','방금 것 취소')+btn('next','이 품목 끝')+btn('stop','실사 그만')+'</div>')
+      +'<div class="w-list">'+v.list.filter(x=>v.stopped || x.id!==now).sort((x,y)=>(x.k==='ok')-(y.k==='ok')).map(x=>'<div><span>'+esc(x.name)+'<small>'+fmt(x.total)+'박스</small></span>'+mark(x)+'</div>').join('')+'</div>';
+  }
+  function say(text, then){
+    const my = turn; let done = false;
+    const end = () => { if(done) return; done = true; clearTimeout(timer); if(my===turn) then(); };
+    if(!text || !synth || typeof SpeechSynthesisUtterance==='undefined'){ end(); return; }
+    state = '말하는 중'; paint();
+    synth.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 1.15; u.onend = end; u.onerror = end;
+    timer = setTimeout(end, 2500+text.length*260);   // 끝났다는 소식이 안 오는 휴대폰이 있다
+    synth.speak(u);
+  }
+  function hush(){ turn++; clearTimeout(timer); if(synth) synth.cancel(); if(rec){ const r = rec; rec = null; try{ r.abort(); }catch(e){} } }
+  function pause(why){ on = false; hush(); state = why||'멈춤'; unlock(); paint(); }
+  function after(text){ said = text||said; paint(); if(f.view().stopped){ on = false; say(text, ()=>{ state = '끝'; unlock(); paint(); }); return; } say(text, ()=>{ if(on) listen(); else { state = '멈춤'; paint(); } }); }
+  function listen(){
+    if(!on) return;
+    const my = ++turn, r = new Recognition(), t0 = Date.now(); let texts = null, error = '';
+    rec = r; r.lang = 'ko-KR'; r.continuous = false; r.interimResults = false; r.maxAlternatives = 5;
+    r.onresult = e => { const x = e.results[e.results.length-1]; if(x) texts = Array.from(x).map(a=>a.transcript); };
+    r.onerror = e => { error = e.error; };
+    r.onend = () => {
+      if(my!==turn) return; rec = null;
+      if(texts && texts.length){ fails = quick = 0; heard = texts[0].trim(); after(f.input(texts)); return; }
+      if(error==='not-allowed' || error==='service-not-allowed') return pause('마이크를 허용한 뒤 다시 듣기를 눌러 주세요');
+      if(error==='audio-capture') return pause('마이크를 쓸 수 없어요');
+      if(error==='language-not-supported') return pause('이 휴대폰은 한국어 듣기를 지원하지 않아요');
+      if(error==='network' && ++fails>=3){ fails = 0; return pause('인터넷이 끊겨 들을 수 없어요. 칸에 직접 넣어 주세요'); }
+      if(error!=='network' && error!=='no-speech' && Date.now()-t0<400 && ++quick>=8){ quick = 0; return pause('듣기가 자꾸 끊겨요. 다시 듣기를 눌러 주세요'); }
+      timer = setTimeout(()=>{ if(my===turn) listen(); }, error==='network' ? 2000 : 250);
+    };
+    try{ r.start(); state = '듣는 중'; }catch(e){ return pause('마이크를 시작할 수 없어요'); }
+    paint();
+  }
+  async function wake(){ try{ if(navigator.wakeLock && !lock){ const l = await navigator.wakeLock.request('screen'); if(on) lock = l; else l.release(); } }catch(e){} }
+  function unlock(){ if(lock){ try{ lock.release(); }catch(e){} lock = null; } }
+  function resume(text){ on = true; wake(); after(text); }
+  function open(){
+    if(!Recognition){ toast('이 휴대폰에서는 말로 넣을 수 없어요. 갤럭시 크롬에서 열어 주세요'); return; }
+    if(!voice.confirmBeforeFinish()) return;
+    f = logic.flow(api); day = $('liveDay').value; heard = said = ''; fails = quick = 0; state = ''; box.hidden = false; document.body.style.overflow = 'hidden';
+    resume('불러 주세요');
+  }
+  function close(){
+    if(f && f.view().pend && !confirm('아직 안 넣은 것이 있습니다. 넣지 않고 닫을까요?')) return;
+    shut();
+  }
+  function shut(){ on = false; hush(); unlock(); f = null; box.hidden = true; document.body.style.overflow = ''; }
+  $('walkStart').addEventListener('click', open);
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b || !f) return;
+    const w = b.dataset.w;
+    if(w==='close') return close();
+    if(w==='pause') return pause();
+    if(w==='resume') return resume(f.ask());
+    hush(); after(b.dataset.id ? f.choose(Number(b.dataset.id)) : f.tap(w));
+  });
+  document.addEventListener('visibilitychange', () => { if(document.hidden && on) pause('화면이 꺼져 멈췄어요'); });
+  return {resetDay(){ if(f && $('liveDay').value!==day){ shut(); toast('날짜가 바뀌어 부르기를 닫았습니다'); } }, paint};
+})();
 </script>
 <script>
 (function(){
@@ -1244,6 +1553,7 @@ function midBar(){
 function midBarSoon(){ if(midBarT) return; midBarT=setTimeout(()=>{ midBarT=0; midBar(); },50); }
 function paintMid(){ ITEMS.forEach(it=>midCard(it.id)); midBar(); status(); }
 window.midPaint=paintMid;
+window.callApi={midOf, recount, ready:()=>synced && online};   // 걸으며 부르기가 쓴다
 // 계산 자료 읽기. 실패하면 마지막으로 읽은 값을 그대로 둔다
 async function loadCalc(){
   const day=curDay;
@@ -1282,9 +1592,9 @@ async function stillOk(id){
   if(!await setCalc('ok','i'+id,{by:me(),t:Math.max(Date.now(), nz(midOf(id).movedT)+1)})) toast('저장하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요');
 }
 // 다시 세기: 자리 줄과 선작업 칸만 비운다 (1단 박스수·적재 단수는 남김)
-function recount(id){
+function recount(id, sure){
   const it=ITEMS.find(x=>x.id===id);
-  if(!it || !confirm(it.name+'\n\n센 수량을 비우고 처음부터 다시 셀까요?')) return;
+  if(!it || !sure && !confirm(it.name+'\n\n센 수량을 비우고 처음부터 다시 셀까요?')) return;
   migrate(id); clearTimeout(timers[id]); delete timers[id];
   Object.keys(state[id].sp).forEach(k=>{ pendSp[id+'|'+k]=null; }); state[id].sp={};
   KEYS.forEach(k=>{ state[id][k]=null; });
@@ -1430,7 +1740,7 @@ function connect(){
     savePend();
   }
   const was=curDay;
-  if(dayEl.value && dayEl.value!==was) voice.resetDay();
+  if(dayEl.value && dayEl.value!==was) { voice.resetDay(); walk.resetDay(); }
   curDay=dayEl.value||curDay; if(was!==curDay){ CALC=null; synced=false; } loadPend(); legacy={};   // 날짜 칸을 비워도 지금 날짜 유지
   ITEMS.forEach(it=>{ dec(it.id, null); applying=true; try{ paint(it.id,false); }catch(e){ console.error(e); } finally{ applying=false; } });   // 그리기 오류가 나도 연결은 연다
   setSt('#bbb','연결 중…'); started=Date.now(); beat=0;
@@ -1623,4 +1933,4 @@ watchNew();
 </script>
 </body>
 </html>
-<!-- v2026-12-31a -->
+<!-- v2026-12-31b -->
