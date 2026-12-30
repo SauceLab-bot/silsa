@@ -148,7 +148,7 @@ body.mj #app{display:flex;flex-direction:column}body.mj #chips~*:not(#pm){order:
 <div id="app" hidden>
  <div class="fl"><span id="fnm"></span><button id="snd" hidden>모두에게 보내기</button><button id="see">같이 보기</button><button id="re">다른 파일</button><button id="cl">파일 닫기</button></div>
  <div class="ph" id="ph"></div>
- <div class="opt"><label>보는 방법<select id="gm"><option value="">센터별 전체 (모든 납품처)</option><option value="목">GS 목요일 조</option><option value="금">GS 금요일 조</option><option value="고정">GS 고정 조 (직접 정함)</option></select></label></div>
+ <div class="opt"><label>보는 방법<select id="gm"><option value="">센터별 전체 (모든 납품처)</option><option value="목">GS 목요일 조</option><option value="금">GS 금요일 조</option><option value="묶음">GS 밀크티+라떼 묶음 조</option><option value="고정">GS 고정 조 (직접 정함)</option></select></label></div>
  <div class="w" id="bad" hidden></div>
  <details class="bxs" id="fixbox" hidden><summary>고정 조 정하기</summary><div id="fn"></div><button id="fa">조 추가</button><div id="fm"></div></details>
  <details class="bxs" id="keepbox" hidden><summary id="ks">보관납품 빼기</summary><div id="kl"></div><select id="kc"></select><select id="kn"></select><div class="kr"><input id="kq" type="number" inputmode="numeric" min="1" placeholder="박스"><button id="ka">빼기</button></div></details>
@@ -179,7 +179,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /*조계산*/
 // 품목별 [파렛트 적재, 한 단 박스] (실사앱 값, 공차는 선작업처럼 10)
-const PACK={"곡물단백질쉐이크":[48,6],"초코단백질쉐이크":[48,6],"공차차이티라떼350m":[91,null],"3시15분오리지널밀크티350ml":[91,null],"3시15분로스티드밀크티350ml":[91,null],"테이크얼라이브-쿨망고(제로)500ml":[64,8],"테이크얼라이브-쿨스위티자몽(제로)500ml":[64,8],"덴마크드링킹-레몬500ml":[64,8],"덴마크드링킹-자몽청포도500ml":[64,8],"요아정-리치500ml":[78,13],"요아정-피치500ml":[78,13],"카멜마일드라떼(450ml*24)":[80,null],"1400라떼500ml":[64,8],"1400블랙커피500ml":[64,8],"1400바닐라라떼500ml":[64,8],"1400커피디카페인블랙500ml":[64,8],"1400헤이즐넛블랙커피500ml":[64,8],"1200납작복숭아아이스티500ml":[54,9],"1200레몬아이스티500ml":[54,9],"1200샤인머스캣아이스티500ml":[54,9],"알파CD레몬500ML":[48,null],"매일한끼스윗콘(3*10)":[84,null],"유미의세포들세포깡70g":[42,null],"공차-피치우롱티500ml":[63,10],"공차-레몬자스민티500ml":[63,10],"페를레디솔레-레몬스파클링500ml":[48,8],"페를레디솔레-블루베리스파클링500ml":[48,8],"페를레디솔레레몬캔디150G":[117,13],"프라임-블루라즈베리500ml":[56,8],"프라임-스트로베리워터멜론500ml":[56,8],"프라임-키위베리향(MLB한정판)500ml":[56,8],"프라임하이드레이션아이스팝(12입)":[60,null],"옥수수밀크":[231,21],"남쏨타이오렌지":[240,24],"땡모반수박주스":[250,25],"네슬레마일로초코200ML":[125,18],"대만여주차590ml":[48,8],"브레드노래나오는캔디12G":[32,null],"메이플스토리노래나오는캔디12g":[32,null],"씨케이스트롱브렌드500g":[160,null],"어라운지브라운너티500g(10입)":[60,null],"터키힐메이플크림쿠키200g":[60,null],"유니콘폼마쉬멜로42g":[114,null],"스위티하트마쉬멜로45g":[114,null],"비이)킨더카드2p":[384,null],"리퀴드데스-마운틴스파클링워터355ml":[100,null],"리퀴드데스-세버드라임스파클링워터355ml":[100,null],"리퀴드데스-루트비어향스파클링워터355ml":[100,null],"리퀴드데스-킬러콜라향스파클링워터355ml":[100,null],"요뽀끼치즈컵떡볶이120g":[48,8],"요뽀끼짜장컵떡볶이120g":[48,8],"요뽀끼매콤달콤컵떡볶이140g":[48,8],"방수밴드":[40,null],"방수우의(블랙)":[30,null],"개뻬로(닭고기&치즈껌)":[54,null],"초박형콘돔":[32,null],"소담미고구마바23g*10":[30,null],"소담미단호박바23g*10":[30,null],"촉촉한꿀고구마말랭이60g":[56,8],"(Yellow)쫀득한고구마스틱60g":[100,10],"이집트골든데이츠":[40,null],"크리켓라이터미니(10*50)":[48,null],"크리켓라이터퓨전(10g*50)":[48,null],"매운맛해물수제비":[42,null],"라면조리기미미네매콤라볶이290g":[30,null],"황금가찹쌀누룽지700g":[48,null],"전갱이포오리지날맛":[192,16],"전갱이포스파이시":[192,16],"대파크래커":[40,null],"네슬레크런치밀크70g":[30,null],"닭다리모양초콜릿":[30,null],"어라운지콜롬비아디카페인":[32,null],"메밀면":[112,null]};
+const PACK={"곡물단백질쉐이크":[48,6],"초코단백질쉐이크":[48,6],"공차차이티라떼350m":[91,13],"3시15분오리지널밀크티350ml":[91,13],"3시15분로스티드밀크티350ml":[91,13],"테이크얼라이브-쿨망고(제로)500ml":[64,8],"테이크얼라이브-쿨스위티자몽(제로)500ml":[64,8],"덴마크드링킹-레몬500ml":[64,8],"덴마크드링킹-자몽청포도500ml":[64,8],"요아정-리치500ml":[78,13],"요아정-피치500ml":[78,13],"카멜마일드라떼(450ml*24)":[80,null],"1400라떼500ml":[64,8],"1400블랙커피500ml":[64,8],"1400바닐라라떼500ml":[64,8],"1400커피디카페인블랙500ml":[64,8],"1400헤이즐넛블랙커피500ml":[64,8],"1200납작복숭아아이스티500ml":[54,9],"1200레몬아이스티500ml":[54,9],"1200샤인머스캣아이스티500ml":[54,9],"알파CD레몬500ML":[48,null],"매일한끼스윗콘(3*10)":[84,null],"유미의세포들세포깡70g":[42,null],"공차-피치우롱티500ml":[63,10],"공차-레몬자스민티500ml":[63,10],"페를레디솔레-레몬스파클링500ml":[48,8],"페를레디솔레-블루베리스파클링500ml":[48,8],"페를레디솔레레몬캔디150G":[117,13],"프라임-블루라즈베리500ml":[56,8],"프라임-스트로베리워터멜론500ml":[56,8],"프라임-키위베리향(MLB한정판)500ml":[56,8],"프라임하이드레이션아이스팝(12입)":[60,null],"옥수수밀크":[231,21],"남쏨타이오렌지":[240,24],"땡모반수박주스":[250,25],"네슬레마일로초코200ML":[125,18],"대만여주차590ml":[48,8],"브레드노래나오는캔디12G":[32,null],"메이플스토리노래나오는캔디12g":[32,null],"씨케이스트롱브렌드500g":[160,null],"어라운지브라운너티500g(10입)":[60,null],"터키힐메이플크림쿠키200g":[60,null],"유니콘폼마쉬멜로42g":[114,null],"스위티하트마쉬멜로45g":[114,null],"비이)킨더카드2p":[384,null],"리퀴드데스-마운틴스파클링워터355ml":[100,null],"리퀴드데스-세버드라임스파클링워터355ml":[100,null],"리퀴드데스-루트비어향스파클링워터355ml":[100,null],"리퀴드데스-킬러콜라향스파클링워터355ml":[100,null],"요뽀끼치즈컵떡볶이120g":[48,8],"요뽀끼짜장컵떡볶이120g":[48,8],"요뽀끼매콤달콤컵떡볶이140g":[48,8],"방수밴드":[40,null],"방수우의(블랙)":[30,null],"개뻬로(닭고기&치즈껌)":[54,null],"초박형콘돔":[32,null],"소담미고구마바23g*10":[30,null],"소담미단호박바23g*10":[30,null],"촉촉한꿀고구마말랭이60g":[56,8],"(Yellow)쫀득한고구마스틱60g":[100,10],"이집트골든데이츠":[40,null],"크리켓라이터미니(10*50)":[48,null],"크리켓라이터퓨전(10g*50)":[48,null],"매운맛해물수제비":[42,null],"라면조리기미미네매콤라볶이290g":[30,null],"황금가찹쌀누룽지700g":[48,null],"전갱이포오리지날맛":[192,16],"전갱이포스파이시":[192,16],"대파크래커":[40,null],"네슬레크런치밀크70g":[30,null],"닭다리모양초콜릿":[30,null],"어라운지콜롬비아디카페인":[32,null],"메밀면":[112,null]};
 const nkey=n=>{n=String(n).replace(/\s+/g,'');const m=n.match(/^[^()]+\)(.+)$/);return m?m[1]:n};
 const num=x=>{const n=Number(String(x??'').replace(/,/g,'').trim()||0);return Number.isFinite(n)?n:NaN};
 // 화면 순서: 동원 → 위닝 → 요아정피치 → 요아정리치 → 미미네 라볶이(맨 밑)
@@ -188,13 +188,16 @@ const rank=n=>isRabo(n)?4:/요아정/.test(n)?(/리치/.test(n)?3:2):n.startsWit
 const short=n=>nkey(n).replace(/500ml$/i,'').replace('(제로)','').replace('테이크얼라이브-','').replace('덴마크드링킹-','덴마크 ').replace('페를레디솔레-','').replace('공차-피치우롱티','공차 피치우롱').replace('공차-레몬자스민티','공차 레몬자스민').replace('요아정-','요아정 ').replace(/^라면조리기미미네매콤라볶이.*/,'미미네 라볶이').replace('커피디카페인블랙','디카페인').replace('헤이즐넛블랙커피','헤이즐넛').replace('블랙커피','블랙').replace('아이스티','').replace('1400바닐라라떼','1400바닐라');
 const tone=n=>/요아정/.test(n)?'t-yo':n.startsWith('동원)')?'t-dw':n.startsWith('위닝)')?'t-wn':'';
 const is1200=n=>nkey(n).startsWith('1200');
-// {품목:나머지 박스} → {품목:조 이름}. day '목'|'금'|'고정'
+// 밀크티 2종과 1400라떼를 한 조로 (12/30). 화면 순서: 차이티 → 오리지널 → 라떼
+const bun=n=>{const i=['공차차이티라떼','3시15분오리지널밀크티','1400라떼'].findIndex(k=>nkey(n).startsWith(k));return i<0?9:i};
+// {품목:나머지 박스} → {품목:조 이름}. day '목'|'금'|'묶음'|'고정'
 function groups(q,day,fix){const o={},N=Object.keys(q);
   if(day==='고정'){for(const n of N){const g=fix&&fix.map[nkey(n)];o[n]=g!==undefined&&fix.names[g]?fix.names[g]:'그 외'}return o}
+  if(day==='묶음'){for(const n of N)o[n]=bun(n)<9?'밀크티+라떼':n.startsWith('원웨이브)')?'원웨이브':/^(동원|위닝)\)/.test(n)||isRabo(n)?'동원+위닝':'그 외';return o}
   const ow=N.filter(n=>n.startsWith('원웨이브)')),t=ow.filter(is1200),b=ow.filter(n=>!is1200(n)&&/블랙|헤이즐넛|디카페인/.test(n)),a=ow.filter(n=>!t.includes(n)&&!b.includes(n)),sum=L=>L.reduce((x,n)=>x+q[n],0),t1=sum(a)<=sum(b);
   for(const n of N)o[n]=n.startsWith('동원)')||isRabo(n)?(day==='목'?'동원+위닝':'동원'):n.startsWith('위닝)')?(day==='목'?'동원+위닝':'위닝'):a.includes(n)?'원웨이브 1':b.includes(n)?'원웨이브 2':t.includes(n)?(t1?'원웨이브 1':'원웨이브 2'):'그 외';
   return o}
-const JORD=['만재','동원+위닝','동원','위닝','원웨이브 1','원웨이브 2'];
+const JORD=['밀크티+라떼','만재','동원+위닝','동원','위닝','원웨이브','원웨이브 1','원웨이브 2'];
 // rows [{v,c,n,b,q,plt}], keep [{c,n,q}] → {centers,names,bad}. 만재와 나머지를 다른 줄로, 나머지는 단·낱을 따로
 function split(rows,day,keep,fix){const m=new Map(),bad=[];
   for(const r of rows){if(r.v!=='GS')continue;if(!Number.isInteger(r.q)||r.q<0){bad.push(`${r.c} ${r.n}: 수량 ${r.q}`);continue}if(!r.q)continue;
@@ -204,9 +207,9 @@ function split(rows,day,keep,fix){const m=new Map(),bad=[];
   const fo=Object.keys(tot),ord=(x,y)=>rank(x.n)-rank(y.n)||fo.indexOf(x.n)-fo.indexOf(y.n);
   const jo=groups(tot,day,fix),centers=[];
   for(const [c,L] of m){const A=[],Z=[];for(const i of L.values()){
-      if(i.full)A.push({b:i.b,n:i.n,e:'',miss:0,jo:'만재',q:i.full*i.plt,parts:[['p',i.full+' PLT',i.full*i.plt]]});
+      if(i.full)A.push({b:i.b,n:i.n,e:'',miss:0,pl:1,jo:day==='묶음'&&bun(i.n)<9?jo[i.n]:'만재',q:i.full*i.plt,parts:[['p',i.full+' PLT',i.full*i.plt]]});
       if(i.rem){Z.push({b:i.b,n:i.n,e:'',miss:0,jo:jo[i.n],q:i.rem,parts:partsOf(i.rem,i.u)})}}
-    if(A.length||Z.length)centers.push({v:'GS',c,items:A.sort(ord).concat(Z.sort(ord))})}
+    if(A.length||Z.length)centers.push({v:'GS',c,items:day==='묶음'?A.concat(Z).sort((x,y)=>bun(x.n)-bun(y.n)||ord(x,y)||(y.pl||0)-(x.pl||0)):A.sort(ord).concat(Z.sort(ord))})}
   const ns=fix&&day==='고정'?['만재',...fix.names]:JORD,ex=new Set(centers.flatMap(c=>c.items.map(i=>i.jo)));
   return{centers,names:[...ns.filter(n=>ex.has(n)),...(ex.has('그 외')&&!ns.includes('그 외')?['그 외']:[])],jo,bad}}
 const ckey=(v,c)=>v+'|'+String(c).replace(/[★\s]/g,'');
@@ -216,10 +219,10 @@ const partsOf=(q,u)=>{let d=u?Math.floor(q/u):0,l=q-d*(u||0);const P=[];if(d&&l>
 function addRc(G,list,jo,bar){const bad=[];
   for(const x of list){if(!Number.isInteger(x.q)||x.q<1){bad.push(`인수증 수량 이상: ${x.c} ${x.n}`);continue}if(jo&&x.v!=='GS')continue;
     let g=G.find(g=>ckey(g.v,g.c)===ckey(x.v,x.c));if(!g){g={v:x.v,c:x.c,items:[]};G.push(g)}
-    let it=g.items.find(i=>nkey(i.n)===nkey(x.n)&&i.jo!=='만재');
+    let it=g.items.find(i=>nkey(i.n)===nkey(x.n)&&!i.pl);
     if(!it){it={b:(bar&&bar[nkey(x.n)])||'',n:x.n,e:'',miss:0,q:0};
-      if(jo){const k=Object.keys(jo).find(n=>nkey(n)===nkey(x.n)),t=is1200(x.n)&&Object.keys(jo).find(n=>is1200(n));it.jo=k?jo[k]:t?jo[t]:groups({[x.n]:1},Object.values(jo).includes('동원+위닝')?'목':'금')[x.n];it.parts=[]}
-      g.items.push(it);if(jo){const m=g.items.filter(i=>i.jo==='만재'),r=g.items.filter(i=>i.jo!=='만재').sort((a,b)=>rank(a.n)-rank(b.n));g.items=m.concat(r)}}
+      if(jo){const k=Object.keys(jo).find(n=>nkey(n)===nkey(x.n)),t=is1200(x.n)&&Object.keys(jo).find(n=>is1200(n));it.jo=k?jo[k]:t?jo[t]:groups({[x.n]:1},Object.values(jo).includes('밀크티+라떼')?'묶음':Object.values(jo).includes('동원+위닝')?'목':'금')[x.n];it.parts=[]}
+      g.items.push(it);if(jo){const m=g.items.filter(i=>i.pl),r=g.items.filter(i=>!i.pl).sort((a,b)=>rank(a.n)-rank(b.n));g.items=m.concat(r)}}
     it.q+=x.q;it.rq=(it.rq||0)+x.q;if(it.parts)it.parts=partsOf(it.q,(PACK[nkey(x.n)]||[])[1])}
   return bad}
 /*조계산끝*/
@@ -292,7 +295,7 @@ function kn(){const c=$('#kc').value;$('#kn').innerHTML=[...new Set(RAW.filter(r
 let S=null,SK='';
 function st(){if(SK!==key){SK=key;try{S=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){S={}}}return S}
 function sv(o){S=o;try{localStorage.setItem(key,JSON.stringify(o))}catch(e){}}
-const K=(g,j)=>{const i=g.items[j];return i.parts?g.v+'|'+g.c+'|'+i.n+'|'+(i.jo==='만재'?'p':'r')+i.q+'|':g.v+'|'+g.c+'|'+j+'|'+i.b+(i.rq?'|r'+i.rq:'')};
+const K=(g,j)=>{const i=g.items[j];return i.parts?g.v+'|'+g.c+'|'+i.n+'|'+(i.pl?'p':'r')+i.q+'|':g.v+'|'+g.c+'|'+j+'|'+i.b+(i.rq?'|r'+i.rq:'')};
 const PT=it=>it.parts||[['',it.q,it.q]];
 const okI=(g,j,s)=>PT(g.items[j]).every(p=>s[K(g,j)+p[0]]);
 const inG=it=>gm?!jo||it.jo===jo:!grp||(grp==='ow')===it.n.startsWith('원웨이브)');
@@ -389,7 +392,7 @@ function vis(){const q=$('#q').value.trim(),sh=share();return first(pool().filte
 function draw(){
   rcUI();
   const vs=[...new Set(G.map(g=>g.v))],has=G.filter(g=>its(g).length),tot=has.reduce((a,g)=>a+gt(g),0),s=st(),V=vis(),mt=V.reduce((a,i)=>a+gt(G[i]),0),nd=V.filter(i=>isDone(G[i],s)).length;
-  $('#sum').textContent=`${gm?(gm==='고정'?'고정 조':gm+'요일 조')+' · '+(jo||'전체')+' · ':'출고 '+date+' · '}`+(nP>1?`내 몫(${me}번) `:'')+`${V.length}센터 · ${mt.toLocaleString()}박스 · 완료 ${nd}곳`+(nP>1||(grp&&!gm)?` · 전체 ${has.length}센터 ${tot.toLocaleString()}박스`:'');
+  $('#sum').textContent=`${gm?(gm==='고정'?'고정 조':gm==='묶음'?'묶음 조':gm+'요일 조')+' · '+(jo||'전체')+' · ':'출고 '+date+' · '}`+(nP>1?`내 몫(${me}번) `:'')+`${V.length}센터 · ${mt.toLocaleString()}박스 · 완료 ${nd}곳`+(nP>1||(grp&&!gm)?` · 전체 ${has.length}센터 ${tot.toLocaleString()}박스`:'');
   $('#ph').textContent=`대선 피킹지 · ${gm?fname+' · '+(jo||'전체'):'출고 '+date} · ${G.length}센터 · ${tot.toLocaleString()}박스`;
   if(gm)$('#chips').innerHTML=NAMES.map(n=>{let b=0,p=0,c=0;for(const g of G){const L=g.items.filter(i=>!n||i.jo===n);if(L.length)c++;for(const i of L){b+=i.q;if(i.jo==='만재')p+=parseInt(i.parts[0][1])}}return `<button class="chip${jo===n?' on':''}" data-j="${esc(n)}">${esc(n||'전체')} ${n==='만재'?p+'PLT':b.toLocaleString()+'박스'} · ${c}곳</button>`}).join('');
   else $('#chips').innerHTML=[['','전체',tot,has.length]].concat(vs.map(v=>[v,v,has.filter(g=>g.v===v).reduce((a,g)=>a+gt(g),0),has.filter(g=>g.v===v).length]).filter(x=>x[3]))
@@ -432,7 +435,7 @@ function renderC(){const g=G[cur],s=st(),v=vis(),pos=v.indexOf(cur);$('#mode').c
   const rl=rcOf(g);$('#mr').hidden=!rl.length;$('#mr').textContent=rl.length?rcLine(g,rl):'';
   const w=warns(g);$('#mw').hidden=!w.length;$('#mw').textContent=w.length?'⚠ '+w.join('  ·  '):'';
   $('#ml').innerHTML=its(g).map(j=>{const it=g.items[j],ok=okI(g,j,s);
-    if(it.parts)return `<div class="r g ${tone(it.n)}${ok?' ok':''}" data-j="${j}"><span class="n">${esc(short(it.n))}${scanOn&&canScan(it)&&!ok?'<i>바코드</i>':''}${it.rq?`<u>인수증 ${it.rq} 포함</u>`:''}</span>${it.jo==='만재'||it.parts.length>1||it.parts[0][0]==='d'?`<span class="t">${it.q}</span>`:''}${it.parts.map(p=>`<button class="pt${p[2]<0?' mi':''}${s[K(g,j)+p[0]]?' on':''}" data-p="${p[0]}">${esc(p[1])}${p[2]<0?'<small>빼기</small>':''}</button>`).join('')}</div>`;
+    if(it.parts)return `<div class="r g ${tone(it.n)}${ok?' ok':''}" data-j="${j}"><span class="n">${esc(short(it.n))}${scanOn&&canScan(it)&&!ok?'<i>바코드</i>':''}${it.rq?`<u>인수증 ${it.rq} 포함</u>`:''}</span>${it.pl||it.parts.length>1||it.parts[0][0]==='d'?`<span class="t">${it.q}</span>`:''}${it.parts.map(p=>`<button class="pt${p[2]<0?' mi':''}${s[K(g,j)+p[0]]?' on':''}" data-p="${p[0]}">${esc(p[1])}${p[2]<0?'<small>빼기</small>':''}</button>`).join('')}</div>`;
     return `<div class="r${ok?' ok':''}" data-j="${j}"><span class="k">✓</span><span class="n">${esc(it.n)}<small>${esc(it.b)}${it.e?' · '+esc(it.e):''}${it.miss?' · 미출 '+it.miss:''}${it.rq?' · 인수증 '+it.rq+' 포함':''}</small></span>${scanOn&&canScan(it)&&!ok?'<span class="sc">바코드</span>':''}<span class="q">${it.q}</span></div>`}).join('');
   prog()}
 function prog(){const g=G[cur],s=st(),J=its(g),T=gt(g);let dn=0,db=0;J.forEach(j=>{if(okI(g,j,s))dn++;let x=0;for(const p of PT(g.items[j]))if(s[K(g,j)+p[0]])x+=p[2];db+=Math.min(Math.max(x,0),g.items[j].q)});
@@ -510,6 +513,6 @@ $('#last').onclick=()=>{const o=lastGet();if(o&&shOpen(o.rows,o.name,o.w)){shSta
 {const o=lastGet();if(o&&workday(o.t)===workday(Date.now())&&(o.w||!shOther(o.name,o.t))){if(load(o.rows,o.name))CUR=hash(JSON.stringify(shTrim(o.rows)))}else lastUI();shSync()}
 setInterval(()=>{if(!document.hidden)shSync()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)shSync()});addEventListener('online',()=>shSync());
 </script>
-<!-- v2026-12-28a -->
+<!-- v2026-12-30a -->
 </body>
 </html>
