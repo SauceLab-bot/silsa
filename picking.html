@@ -194,8 +194,9 @@ const bun=n=>{const i=['공차차이티라떼','3시15분오리지널밀크티',
 function groups(q,day,fix){const o={},N=Object.keys(q);
   if(day==='고정'){for(const n of N){const g=fix&&fix.map[nkey(n)];o[n]=g!==undefined&&fix.names[g]?fix.names[g]:'그 외'}return o}
   if(day==='묶음'){for(const n of N)o[n]=bun(n)<9?'밀크티+라떼':n.startsWith('원웨이브)')?'원웨이브':/^(동원|위닝)\)/.test(n)||isRabo(n)?'동원+위닝':'그 외';return o}
-  const ow=N.filter(n=>n.startsWith('원웨이브)')),t=ow.filter(is1200),b=ow.filter(n=>!is1200(n)&&/블랙|헤이즐넛|디카페인/.test(n)),a=ow.filter(n=>!t.includes(n)&&!b.includes(n)),sum=L=>L.reduce((x,n)=>x+q[n],0),t1=sum(a)<=sum(b);
-  for(const n of N)o[n]=n.startsWith('동원)')||isRabo(n)?(day==='목'?'동원+위닝':'동원'):n.startsWith('위닝)')?(day==='목'?'동원+위닝':'위닝'):a.includes(n)?'원웨이브 1':b.includes(n)?'원웨이브 2':t.includes(n)?(t1?'원웨이브 1':'원웨이브 2'):'그 외';
+  const ow=N.filter(n=>n.startsWith('원웨이브)')),t=ow.filter(is1200),b=ow.filter(n=>!is1200(n)&&/블랙|헤이즐넛|디카페인/.test(n)),a=ow.filter(n=>!t.includes(n)&&!b.includes(n)),sum=L=>L.reduce((x,n)=>x+q[n],0),t1=sum(a)<=sum(b),
+    one=ow.length>1&&(!a.length||!b.length); // 라떼·바닐라가 없거나 블랙 계열이 없는 날은 둘로 나누지 않는다 (12/31)
+  for(const n of N)o[n]=n.startsWith('동원)')||isRabo(n)?(day==='목'?'동원+위닝':'동원'):n.startsWith('위닝)')?(day==='목'?'동원+위닝':'위닝'):one&&ow.includes(n)?'원웨이브':a.includes(n)?'원웨이브 1':b.includes(n)?'원웨이브 2':t.includes(n)?(t1?'원웨이브 1':'원웨이브 2'):'그 외';
   return o}
 const JORD=['밀크티+라떼','만재','동원+위닝','동원','위닝','원웨이브','원웨이브 1','원웨이브 2'];
 // rows [{v,c,n,b,q,plt}], keep [{c,n,q}] → {centers,names,bad}. 만재와 나머지를 다른 줄로, 나머지는 단·낱을 따로
@@ -221,7 +222,7 @@ function addRc(G,list,jo,bar){const bad=[];
     let g=G.find(g=>ckey(g.v,g.c)===ckey(x.v,x.c));if(!g){g={v:x.v,c:x.c,items:[]};G.push(g)}
     let it=g.items.find(i=>nkey(i.n)===nkey(x.n)&&!i.pl);
     if(!it){it={b:(bar&&bar[nkey(x.n)])||'',n:x.n,e:'',miss:0,q:0};
-      if(jo){const k=Object.keys(jo).find(n=>nkey(n)===nkey(x.n)),t=is1200(x.n)&&Object.keys(jo).find(n=>is1200(n));it.jo=k?jo[k]:t?jo[t]:groups({[x.n]:1},Object.values(jo).includes('밀크티+라떼')?'묶음':Object.values(jo).includes('동원+위닝')?'목':'금')[x.n];it.parts=[]}
+      if(jo){const k=Object.keys(jo).find(n=>nkey(n)===nkey(x.n)),t=is1200(x.n)&&Object.keys(jo).find(n=>is1200(n));it.jo=k?jo[k]:x.n.startsWith('원웨이브)')&&Object.values(jo).includes('원웨이브')?'원웨이브':t?jo[t]:groups({[x.n]:1},Object.values(jo).includes('밀크티+라떼')?'묶음':Object.values(jo).includes('동원+위닝')?'목':'금')[x.n];it.parts=[]}
       g.items.push(it);if(jo){const m=g.items.filter(i=>i.pl),r=g.items.filter(i=>!i.pl).sort((a,b)=>rank(a.n)-rank(b.n));g.items=m.concat(r)}}
     it.q+=x.q;it.rq=(it.rq||0)+x.q;if(it.parts)it.parts=partsOf(it.q,(PACK[nkey(x.n)]||[])[1])}
   return bad}
@@ -513,6 +514,6 @@ $('#last').onclick=()=>{const o=lastGet();if(o&&shOpen(o.rows,o.name,o.w)){shSta
 {const o=lastGet();if(o&&workday(o.t)===workday(Date.now())&&(o.w||!shOther(o.name,o.t))){if(load(o.rows,o.name))CUR=hash(JSON.stringify(shTrim(o.rows)))}else lastUI();shSync()}
 setInterval(()=>{if(!document.hidden)shSync()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)shSync()});addEventListener('online',()=>shSync());
 </script>
-<!-- v2026-12-30a -->
+<!-- v2026-12-31a -->
 </body>
 </html>
